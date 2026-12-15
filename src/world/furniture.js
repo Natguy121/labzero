@@ -3,7 +3,6 @@
 // and referencing its key from data/lab.layout.js.
 import * as THREE from 'three';
 import { tex } from './textures.js';
-import { analysisScreenMaterial } from './screens.js';
 
 const PI = Math.PI;
 const signCache = new Map();
@@ -37,19 +36,6 @@ export const FURNITURE = {
     return { slots };
   },
 
-  fridge(b, it, { mats }) {
-    const body = b.box([0.85, 2.0, 0.75], [0, 1.0, 0], mats.whitePlastic);
-    b.box([0.83, 0.012, 0.01], [0, 1.32, 0.376], mats.darkSteel, { collide: false });
-    b.box([0.04, 0.5, 0.05], [0.34, 1.65, 0.4], mats.steel, { collide: false });
-    b.box([0.04, 0.4, 0.05], [0.34, 0.95, 0.4], mats.steel, { collide: false });
-    b.box([0.6, 0.03, 0.01], [0, 1.9, 0.377], mats.blueGlow, { collide: false, cast: false });
-    b.plane(0.6, 0.14, [0, 1.78, 0.378], signMat('COLD  -18°C', { h: 96, bg: '#0d3550', fg: '#bfe8ff', font: 'bold 50px monospace' }));
-    b.interactable(body, {
-      label: 'Cold Fridge', hint: '[E] Open fridge',
-      onUse: (g) => toast(g, 'Fridge is sealed until the first ingredient delivery (Phase 3).'),
-    });
-  },
-
   emergencyPanel(b, it, { mats }) {
     b.box([0.55, 0.75, 0.08], [0, 0, 0.04], mats.hazard, { collide: false });
     b.box([0.36, 0.36, 0.02], [0, 0.07, 0.09], mats.darkSteel, { collide: false });
@@ -63,47 +49,11 @@ export const FURNITURE = {
         g.lighting.setMode(def.on ? 'alarm' : 'normal');
         g.sfx.button();
         g.sfx.alarm(def.on);
+        g.events.emit(def.on ? 'alarmOn' : 'alarmOff', { x: g.player.body.position.x });
         g.hud.toast(def.on ? 'ALARM TRIGGERED. The Director will hear about this.' : 'Alarm cancelled.');
       },
     };
     b.interactable(btn, def);
-  },
-
-  virusMachine(b, it, { mats }) {
-    const base = b.box([1.7, 0.95, 1.0], [0, 0.475, 0], mats.darkSteel);
-    const plate = b.box([1.76, 0.05, 1.06], [0, 0.975, 0], mats.steel);
-    b.box([1.6, 0.6, 0.01], [0, 0.45, 0.505], mats.hazard, { collide: false });
-    b.box([1.3, 0.4, 0.02], [0, 0.45, 0.51], mats.darkSteel, { collide: false });
-    // tank
-    b.cyl(0.42, 0.42, 0.08, [0, 1.04, -0.15], mats.steel, { collide: true });
-    const tank = b.cyl(0.38, 0.38, 0.85, [0, 1.5, -0.15], mats.propGlass, { collide: true, cast: false, seg: 28 });
-    const liquid = b.cyl(0.35, 0.35, 0.5, [0, 1.33, -0.15], mats.liquid(0x7a3cff, 0.9), { seg: 24, cast: false });
-    b.cyl(0.42, 0.42, 0.1, [0, 1.96, -0.15], mats.steel, { collide: true });
-    b.cyl(0.05, 0.05, 0.6, [0.5, 1.5, -0.35], mats.steel);
-    b.cyl(0.05, 0.05, 0.6, [-0.5, 1.5, -0.35], mats.steel);
-    // ingredient slots (3 + locked 4th)
-    for (let i = 0; i < 4; i++) {
-      const x = -0.68 + i * 0.17;
-      b.cyl(0.065, 0.05, 0.1, [x, 1.05, 0.32], i < 3 ? mats.blackMetal : mats.hazard);
-      b.sphere(0.015, [x, 1.0, 0.47], i < 3 ? mats.greenGlow : mats.redGlow, { cast: false });
-    }
-    // dials + lever + slider
-    b.cyl(0.07, 0.07, 0.05, [0.35, 0.82, 0.53], mats.blackMetal, { rot: [PI / 2, 0, 0] });
-    b.cyl(0.07, 0.07, 0.05, [0.6, 0.82, 0.53], mats.blackMetal, { rot: [PI / 2, 0, 0] });
-    b.box([0.04, 0.35, 0.04], [0.82, 1.15, 0.3], mats.steel, { collide: false, rot: [0, 0, -0.3] });
-    b.sphere(0.06, [0.87, 1.32, 0.3], mats.red);
-    b.box([0.5, 0.03, 0.06], [-0.4, 0.82, 0.53], mats.blackMetal, { collide: false });
-    const mix = b.cyl(0.11, 0.12, 0.08, [0.45, 1.04, 0.3], mats.red);
-    b.plane(1.0, 0.2, [0, 0.25, 0.522], signMat('VIRUS MACHINE MK-I', { h: 100, font: 'bold 50px monospace' }));
-    const use = {
-      label: 'Virus Machine', hint: '[E] MIX',
-      onUse: (g) => toast(g, 'No ingredients loaded. (Virus crafting arrives in Phase 3)'),
-    };
-    b.interactable(mix, use);
-    b.interactable(base, { ...use, hint: '[E] Inspect' });
-    b.interactable(plate, { ...use, hint: '[E] Inspect' });
-    b.interactable(tank, { ...use, hint: '[E] Inspect' });
-    b.interactable(liquid, { ...use, hint: '[E] Inspect' });
   },
 
   labBench(b, it, { mats }) {
@@ -128,39 +78,6 @@ export const FURNITURE = {
     b.interactable(body, { label: 'Centrifuge', hint: '[E] Spin', onUse: (g) => toast(g, 'Centrifuge is empty.', 'button') });
   },
 
-  microscope(b, it, { mats }) {
-    b.box([0.22, 0.04, 0.3], [0, 0.02, 0], mats.darkSteel, { collide: false });
-    b.box([0.05, 0.36, 0.06], [0, 0.2, -0.11], mats.whitePlastic, { collide: false });
-    b.box([0.06, 0.06, 0.22], [0, 0.37, -0.03], mats.whitePlastic, { collide: false, rot: [0.25, 0, 0] });
-    b.cyl(0.025, 0.025, 0.16, [0, 0.45, 0.03], mats.blackMetal, { rot: [-0.55, 0, 0] });
-    b.cyl(0.02, 0.015, 0.08, [0, 0.29, 0.05], mats.steel);
-    b.box([0.15, 0.015, 0.15], [0, 0.19, 0.03], mats.blackMetal, { collide: false });
-    const c = b.box([0.24, 0.5, 0.32], [0, 0.25, 0], mats.darkSteel, { cast: false });
-    c.visible = false;
-    b.interactable(c, { label: 'Microscope', hint: '[E] Look', onUse: (g) => toast(g, 'Nothing on the slide yet.', 'button') });
-  },
-
-  computer(b, it, { mats }) {
-    b.box([0.25, 0.02, 0.2], [0, 0.01, -0.05], mats.darkSteel, { collide: false });
-    b.box([0.05, 0.32, 0.05], [0, 0.17, -0.08], mats.darkSteel, { collide: false });
-    const mon = b.box([0.72, 0.44, 0.04], [0, 0.52, -0.06], mats.blackMetal, { collide: false });
-    b.plane(0.68, 0.4, [0, 0.52, -0.039], analysisScreenMaterial());
-    b.box([0.46, 0.02, 0.15], [0, 0.01, 0.18], mats.greyPlastic);
-    b.collider([0.72, 0.76, 0.12], [0, 0.38, -0.06]);
-    b.interactable(mon, { label: 'Analysis Computer', hint: '[E] Use', onUse: (g) => toast(g, 'Analysis software unlocks in Phase 3.', 'button') });
-  },
-
-  injectorStation(b, it, { mats }) {
-    const c = b.box([1.0, 0.9, 0.55], [0, 0.45, 0], mats.darkSteel);
-    b.box([1.04, 0.05, 0.6], [0, 0.93, 0.02], mats.steel, { rot: [0.2, 0, 0] });
-    b.cyl(0.045, 0.045, 0.36, [0, 1.02, 0.02], mats.whitePlastic, { rot: [0, 0, PI / 2] });
-    b.cyl(0.03, 0.03, 0.1, [0.02, 1.09, 0.02], mats.liquid(0x48ffb0, 1.0), { cast: false });
-    b.cyl(0.012, 0.006, 0.09, [0.22, 1.02, 0.02], mats.steel, { rot: [0, 0, PI / 2] });
-    b.box([0.04, 0.12, 0.05], [-0.08, 0.95, 0.02], mats.blackMetal, { collide: false });
-    b.plane(0.8, 0.16, [0, 0.62, 0.276], signMat('INJECTOR STATION', { h: 100, font: 'bold 50px monospace' }));
-    b.interactable(c, { label: 'Injector Station', hint: '[E] Take injector', onUse: (g) => toast(g, 'Injector is locked to the dock until Phase 3.') });
-  },
-
   orderScreen(b, it, { mats, orderScreen }) {
     b.box([3.9, 2.15, 0.08], [0, 0, 0.04], mats.blackMetal, { collide: false });
     b.plane(3.7, 1.95, [0, 0, 0.081], orderScreen.material);
@@ -181,8 +98,72 @@ export const FURNITURE = {
       onPrimaryHold: (g, hit) => hit.uv && whiteboard.stroke(hit.uv, false),
       onSecondaryHold: (g, hit) => hit.uv && whiteboard.stroke(hit.uv, true),
       onRelease: () => whiteboard.endStroke(),
-      onKey: (g, action) => { if (action === 'penColor') { whiteboard.nextColor(); g.sfx.button(); } },
+      onKey: (g, action) => { if (action === 'altUse') { whiteboard.nextColor(); g.sfx.button(); } },
     });
+  },
+
+  // intercom microphone + chamber radio
+  subjectConsole(b, it, { mats }) {
+    b.box([1.1, 0.82, 0.5], [0, 0.41, 0], mats.darkSteel);
+    b.box([1.14, 0.05, 0.58], [0, 0.86, 0], mats.steel, { rot: [0.22, 0, 0] });
+    b.plane(0.9, 0.15, [0, 0.62, 0.252], signMat('SUBJECT INTERCOM', { h: 90, font: 'bold 48px monospace' }));
+    // microphone
+    const base = b.cyl(0.07, 0.08, 0.04, [-0.3, 0.91, 0.02], mats.blackMetal);
+    b.cyl(0.009, 0.009, 0.2, [-0.3, 1.0, 0.04], mats.steel, { rot: [0.35, 0, 0] });
+    const mic = b.sphere(0.042, [-0.3, 1.11, 0.08], mats.greyPlastic);
+    b.sphere(0.014, [-0.17, 0.9, 0.12], mats.greenGlow, { cast: false, noRaycast: true });
+    const talk = b.box([0.42, 0.34, 0.4], [-0.3, 1.02, 0.02], mats.steel, { collide: false, cast: false });
+    talk.visible = false;
+    const intercom = {
+      label: 'Intercom', hint: '[E] Say something kind   [Q] Tease them',
+      onUse: (g) => { g.sfx.button(); g.hud.toast(g.pickLine('kind')); g.events.emit('kindWords'); },
+      onKey: (g) => { g.sfx.button(); g.hud.toast(g.pickLine('tease')); g.events.emit('teasing'); },
+    };
+    for (const part of [talk, mic, base]) b.interactable(part, { ...intercom });
+    // radio
+    const radio = b.box([0.36, 0.2, 0.15], [0.28, 1.0, -0.02], mats.color(0xc2452d, { roughness: 0.4 }));
+    b.cyl(0.065, 0.065, 0.012, [0.2, 0.99, 0.06], mats.blackMetal, { rot: [PI / 2, 0, 0], cast: false });
+    b.box([0.12, 0.04, 0.01], [0.36, 1.04, 0.057], mats.amberGlow, { collide: false, cast: false });
+    b.cyl(0.018, 0.018, 0.02, [0.36, 0.96, 0.062], mats.steel, { rot: [PI / 2, 0, 0], cast: false });
+    b.cyl(0.003, 0.003, 0.28, [0.42, 1.22, -0.05], mats.steel, { rot: [0, 0, -0.3] });
+    b.interactable(radio, {
+      label: 'Chamber Radio', hint: '[E] Change the chamber music',
+      onUse: (g) => {
+        const t = g.music.cycle();
+        g.sfx.button();
+        g.hud.toast(`Chamber radio: ${g.music.label}`);
+        g.events.emit(t === 'calm' ? 'musicCalm' : t === 'funky' ? 'musicFunky' : 'musicOff');
+      },
+    });
+  },
+
+  snackMachine(b, it, { mats }) {
+    const body = b.box([0.95, 1.95, 0.7], [0, 0.975, 0], mats.color(0x2a5f8f, { roughness: 0.35, metalness: 0.2 }));
+    b.plane(0.85, 0.2, [0, 1.8, 0.352], signMat('SNACKS', { h: 120, bg: '#f2c200', fg: '#1d232b', font: 'bold 84px monospace' }));
+    b.box([0.6, 0.95, 0.01], [-0.12, 1.14, 0.352], mats.color(0x10202c, { roughness: 0.1 }), { collide: false, cast: false });
+    const cols = [0xffd93b, 0xff7fb8, 0x3f8f35, 0xd9a760];
+    for (let r = 0; r < 4; r++) {
+      b.box([0.58, 0.014, 0.02], [-0.12, 0.77 + r * 0.23, 0.362], mats.steel, { collide: false, cast: false });
+      for (let i = 0; i < 4; i++) b.box([0.09, 0.11, 0.02], [-0.33 + i * 0.14, 0.835 + r * 0.23, 0.362], mats.color(cols[(r + i) % 4]), { collide: false, cast: false });
+    }
+    for (let k = 0; k < 6; k++) b.box([0.045, 0.035, 0.015], [0.28 + (k % 2) * 0.07, 1.36 - Math.floor(k / 2) * 0.06, 0.355], mats.greyPlastic, { collide: false, cast: false });
+    b.box([0.14, 0.05, 0.01], [0.315, 1.46, 0.353], mats.greenGlow, { collide: false, cast: false });
+    b.box([0.62, 0.2, 0.02], [-0.05, 0.42, 0.352], mats.blackMetal, { collide: false, cast: false });
+    const out = b.toWorld([-0.05, 0.5, 0.5]).p;
+    const menu = ['sandwich', 'donut', 'banana', 'broccoli'];
+    const def = {
+      label: 'Snack Machine', next: 0,
+      hint: () => `[E] Get ${menu[def.next]}   [Q] Choose another`,
+      onKey: (g) => { def.next = (def.next + 1) % menu.length; g.sfx.button(); },
+      onUse: (g) => {
+        const count = [...g.props.props.values()].filter((p) => p.def.food).length;
+        if (count >= g.cfg.deliveries.maxSnacks) return toast(g, 'Snack limit reached. Feed somebody first.');
+        g.sfx.button(); g.sfx.hatch(out);
+        g.props.spawn(menu[def.next], out, {}, false);
+        g.hud.toast(`${g.props.types[menu[def.next]].label} dispensed. Send it through the delivery hatch.`);
+      },
+    };
+    b.interactable(body, def);
   },
 
   door(b, it, { mats }) {
@@ -266,17 +247,6 @@ export const FURNITURE = {
   speaker(b, it, { mats }) {
     b.box([0.35, 0.35, 0.15], [0, 0, 0.075], mats.darkSteel, { collide: false });
     b.cyl(0.13, 0.13, 0.02, [0, 0, 0.155], mats.blackMetal, { rot: [PI / 2, 0, 0], cast: false });
-  },
-
-  roboticArm(b, it, { mats }) {
-    b.cyl(0.22, 0.22, 0.12, [0, -0.06, 0], mats.darkSteel);
-    b.sphere(0.12, [0, -0.17, 0], mats.steel);
-    b.box([0.12, 0.9, 0.12], [0, -0.55, 0.17], mats.orange, { collide: false, rot: [0.4, 0, 0] });
-    b.sphere(0.09, [0, -0.96, 0.34], mats.steel);
-    b.box([0.1, 0.7, 0.1], [0, -1.0, 0.68], mats.orange, { collide: false, rot: [1.5, 0, 0] });
-    b.sphere(0.07, [0, -1.04, 1.02], mats.steel);
-    b.box([0.03, 0.14, 0.03], [-0.05, -1.13, 1.05], mats.darkSteel, { collide: false });
-    b.box([0.03, 0.14, 0.03], [0.05, -1.13, 1.05], mats.darkSteel, { collide: false });
   },
 
   floorMarker(b, it) {

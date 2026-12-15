@@ -16,8 +16,10 @@ export class Input {
     this.buttonsReleased = new Set();
     this.locked = false;
     this.onLockChange = null;
+    this.textHandler = null; // set while the player is typing (virus names)
 
     window.addEventListener('keydown', (e) => {
+      if (this.textHandler) { e.preventDefault(); this.textHandler(e); return; }
       if (e.code === 'Tab' || e.code === 'F3' || e.code === 'Space') e.preventDefault();
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);

@@ -7,6 +7,7 @@ export const GROUP = {
   PLAYER: 2,
   PROP: 4,
   DEBRIS: 8,
+  SUBJECT: 16,
 };
 
 export class PhysicsWorld {

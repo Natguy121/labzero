@@ -31,6 +31,14 @@ export function buildGlassWall(b, mats, opts = {}) {
       { collide: false, cast: false, receive: false, name: `glassPane${i}` });
     pane.userData.surface = 'glassWall';
     panes.push(pane);
+    b.interactable(pane, {
+      label: 'Containment Glass', hint: '[E] Tap the glass', range: 1.5, // only when right up against it
+      onUse: (g) => {
+        const p = g.camera.position;
+        g.sfx.glassTap({ x: p.x, y: p.y, z: 0.1 });
+        g.events.emit('glassTap', { x: p.x });
+      },
+    });
     // fingerprints & breath fog on the lab side (mirrored per pane for variety)
     const fp = b.plane(pw - 0.2, glassH, [cx, sillH + glassH / 2, 0.063], mats.fingerprints, { noRaycast: true, receive: false });
     if (i % 2) fp.scale.x = -1;
@@ -46,7 +54,29 @@ export function buildGlassWall(b, mats, opts = {}) {
   b.box([0.7, 0.06, 0.5], [hx, 1.5, 0], mats.steel, { collide: false });
   b.box([0.06, 0.5, 0.5], [hx - 0.35, 1.25, 0], mats.steel, { collide: false });
   b.box([0.06, 0.5, 0.5], [hx + 0.35, 1.25, 0], mats.steel, { collide: false });
-  b.box([0.64, 0.44, 0.03], [hx, 1.25, 0.08], mats.hazard, { collide: false, cast: false });
+  const hatch = b.box([0.64, 0.44, 0.03], [hx, 1.25, 0.08], mats.hazard, { collide: false, cast: false });
+  b.plane(0.7, 0.16, [hx, 1.63, 0.2], new THREE.MeshStandardMaterial({
+    map: tex.sign('DELIVERY HATCH', { w: 512, h: 116, font: 'bold 54px monospace' }), roughness: 0.6,
+  }));
+  b.interactable(hatch, {
+    label: 'Delivery Hatch', hint: 'Delivery hatch: bring food or a toy',
+    canInsert: (g, prop) => `Put ${prop.label ?? prop.def.label} in the hatch`,
+    onInsert: (g, prop) => {
+      if (!prop.def.food && !prop.def.toy) {
+        g.sfx.denied();
+        g.hud.toast(`Hatch scanner: ${prop.def.label} is not food or a toy.`);
+        return;
+      }
+      g.grab.release(false);
+      const h = g.cfg.deliveries.hatch, b2 = prop.body;
+      for (const v of [b2.position, b2.previousPosition, b2.interpolatedPosition]) v.set(h.x, h.y, h.z);
+      b2.velocity.set((Math.random() - 0.5) * 0.8, 0.4, -1.6);
+      b2.wakeUp();
+      g.sfx.hatch(h);
+      g.hud.toast(`${prop.def.label} delivered.`);
+      g.events.emit(prop.def.food ? 'foodDelivered' : 'toyDelivered', { prop });
+    },
+  });
 
   // lab-side stencils
   const stencil = new THREE.MeshStandardMaterial({

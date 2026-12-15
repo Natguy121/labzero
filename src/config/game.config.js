@@ -13,7 +13,7 @@ export const CONFIG = {
     shadowMapSize: 1024,
     exposure: 1.0,
     environmentIntensity: 0.35,
-    glassTransmission: true, // false = cheaper transparent glass
+    glassTransmission: false, // true = refractive glass, but it blurs the subjects and costs an extra pass
   },
 
   physics: {
@@ -52,6 +52,7 @@ export const CONFIG = {
 
   grab: {
     reach: 2.7,
+    aimAssist: 0.17, // metres around the aim point where small props still count
     holdDistance: 1.55,
     minHoldDistance: 0.85,
     maxHoldDistance: 2.4,
@@ -98,6 +99,69 @@ export const CONFIG = {
     alarmPulseSpeed: 3.2,
   },
 
+  subjects: {
+    needSpeed: 0.5, // how fast hunger / tiredness / boredom build up
+    stressRecovery: 0.018, // fraction per second back toward each subject's normal
+    trustRecovery: 0.002,
+    stressLimit: 55, // above this, stability drops
+    stabilityLoss: 0.02, // per second per stress point over the limit
+    stabilityGain: 0.35, // per second while calm
+    hideTrust: 22, // below this they sometimes refuse to be seen
+    teamUpTrust: 30, // both below this: they gang up on the players
+    teamUpCooldown: 75,
+    tapSpamCount: 4, // this many glass taps...
+    tapSpamWindow: 6, // ...within this many seconds is harassment
+    reactCooldown: 1.6,
+    hitSpeed: 2.2, // ball speed that counts as a hit
+  },
+
+  machine: {
+    overheat: 100, // mix heat that makes the Virus Machine explode (see lab/virology.js)
+    warningTime: 3.8, // seconds of alarm before the bang: time to hit the vent
+  },
+
+  infection: { baseDuration: 45 }, // seconds of symptoms at warm / normal dose
+
+  mutation: {
+    warning: 7, // seconds of symptoms before the body starts changing
+    life: 210, // seconds a mutation lasts at normal dose (antidotes arrive in Phase 6)
+    doseSize: [0.82, 1, 1.22], // small / normal / huge
+    doseLife: [0.7, 1, 1.6],
+    tempPace: [0.75, 1, 1.35], // cold mutations grow slowly, hot ones fast
+    doubleHead: { fedTime: 70, truceTime: 75, adviceEvery: 14 },
+    glitchSpider: {
+      speed: 2.5, // metres per second while skittering
+      dropEvery: [28, 55], // seconds between the legs failing
+      phaseEvery: [30, 55], phaseTime: 2, phaseDepth: 1.45, // stepping through the glass
+      webTime: 50, maxWebs: 4, webbedTime: 4,
+      tearRange: 5, // screens tear within this many metres
+      stableTime: 45, // calm after a power reboot
+    },
+  },
+
+  power: { rebootTime: 3.4 },
+  flashlight: { intensity: 130, range: 17, angle: 0.27 },
+  accessibility: { shake: 1, glitch: 1 }, // 0 = off (options menu in Phase 10)
+
+  injector: {    sway: 0.011, // radians the arm camera drifts
+    ringMin: 0.01, // best / worst shot spread in radians
+    ringMax: 0.13,
+    ringPeriod: 1.5, // seconds per pulse of the accuracy ring
+    fov: 62,
+    dartSpeed: 20,
+    cooperateTrust: 55, // above: walks up to the arm. Below refuseTrust: runs away
+    refuseTrust: 32,
+  },
+
+  research: { scanTime: 2.6 },
+  stock: { restockTime: 22 }, // seconds before a used ingredient jar is replaced
+  playerEffects: { duration: 12 },
+
+  deliveries: {
+    maxSnacks: 8, // snacks that can exist at once
+    hatch: { x: 6, y: 1.25, z: -0.5 }, // where delivered items drop in the chamber
+  },
+
   whiteboard: {
     resolution: [1024, 512],
     penWidth: 5,
@@ -117,7 +181,9 @@ export const CONTROLS = {
   crouch: ['ControlLeft', 'KeyC'],
   interact: ['KeyE'],
   rotate: ['KeyR'],
-  penColor: ['KeyQ'],
+  altUse: ['KeyQ'],
+  light: ['KeyF'],
+  wave: ['KeyG'],
   help: ['KeyH'],
   debug: ['F3'],
 };

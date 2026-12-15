@@ -71,6 +71,15 @@ export function createMaterials(cfg) {
     }
     return liquidCache.get(key);
   };
+  const clearCache = new Map();
+  m.clearLiquid = (color) => {
+    if (!clearCache.has(color)) {
+      clearCache.set(color, new THREE.MeshStandardMaterial({
+        color, emissive: color, emissiveIntensity: 0.3, roughness: 0.1, transparent: true, opacity: 0.45, depthWrite: false,
+      }));
+    }
+    return clearCache.get(color);
+  };
   const colorCache = new Map();
   m.color = (color, opts = {}) => {
     const key = `${color}:${JSON.stringify(opts)}`;

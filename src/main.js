@@ -15,6 +15,20 @@ import { PlayerController } from './player/playerController.js';
 import { GrabSystem } from './player/grabSystem.js';
 import { Hud } from './ui/hud.js';
 import { Sfx } from './audio/sfx.js';
+import { Events } from './core/events.js';
+import { Music } from './audio/music.js';
+import { Speech } from './ui/speech.js';
+import { SubjectSystem } from './subjects/subjectSystem.js';
+import { INTERCOM_LINES } from './data/intercom.data.js';
+import { Screens } from './ui/screens.js';
+import { ScreenFx } from './ui/screenFx.js';
+import { PlayerEffects } from './player/playerEffects.js';
+import { Research } from './lab/research.js';
+import { Stock } from './lab/stock.js';
+import { setupInjector } from './lab/injector.js';
+import { Flashlight } from './lab/flashlight.js';
+import { Tracker } from './ui/tracker.js';
+import { MUTATIONS } from './data/mutations.data.js';
 import { LAB_LAYOUT } from './data/lab.layout.js';
 
 function boot() {
@@ -52,18 +66,58 @@ function boot() {
   const effects = new Effects({ scene, physics, cfg });
 
   const lab = buildLab(scene, physics, mats, LAB_LAYOUT, { orderScreen, whiteboard });
-  const props = new PropSystem({ scene, physics, mats, sfx, effects, cfg });
-  spawnLayoutProps(LAB_LAYOUT, lab, props);
+  const events = new Events();
+  const props = new PropSystem({ scene, physics, mats, sfx, effects, cfg, events });
+  const eq = lab.equipment; // machine, fridge, computer, injectorStation, arm
+  const game = { cfg, renderer, scene, camera, physics, input, hud, sfx, mats, lighting, effects, props, lab, whiteboard, events, orderScreen };
+  props.onSpawn = (p) => { if (p.typeId === 'injector') { setupInjector(p, eq.injectorStation); game.injector = p; } if (p.typeId === 'flashlight') game.flashlight.attach(p); };
+  game.flashlight = new Flashlight(game);
+  const homes = spawnLayoutProps(LAB_LAYOUT, lab, props);
+  game.mode = null; // full-screen mode (microscope, arm camera): { update, render?, exit }
+  game.screens = new Screens(input);
+  game.screenFx = new ScreenFx();
+  game.research = new Research();
+  game.playerEffects = new PlayerEffects(game);
+  game.screenFx.strength = cfg.accessibility.glitch;
+  game.tracker = new Tracker();
+  game.research.onDiscovery = (id) => { game.tracker.discovery(MUTATIONS[id]); sfx.ding(camera.position); };
+  // camera shake that gets weaker with distance
+  game.shake = (pos, k) => game.player.shake(k * cfg.accessibility.shake * Math.max(0.15, 1 - camera.position.distanceTo(pos) / 13));
+  game.stock = new Stock(game, homes);
+  eq.computer.attach(game);
 
-  const game = { cfg, renderer, scene, camera, physics, input, hud, sfx, mats, lighting, effects, props, lab, whiteboard };
+  game.music = new Music(sfx, { x: 7.8, y: 3.2, z: -5 });
+  game.speech = new Speech(camera);
+  game.pickLine = (kind) => { const l = INTERCOM_LINES[kind]; return `You, over the intercom: \"${l[Math.floor(Math.random() * l.length)]}\"`; };
   game.player = new PlayerController({ physics, camera, input, cfg, sfx, effects });
   game.grab = new GrabSystem(game);
+  game.subjects = new SubjectSystem(game, LAB_LAYOUT);
+  // the first time someone picks up a fresh vial they get to name it
+  game.onGrab = (prop) => {
+    const v = prop.opts.virus;
+    if (!v || v.named) return;
+    v.named = true;
+    game.screens.promptName(v.name, (name) => {
+      v.name = prop.label = name;
+      prop.object.userData.setLabel?.(name);
+      game.research.renamed();
+      sfx.ding(prop.body.position);
+    });
+  };
+  // a virus vial breaking at your feet gets on you
+  events.on('jarBroken', ({ pos, prop }) => {
+    const p = game.player.body.position, virus = prop.opts.virus;
+    if (!virus || Math.hypot(p.x - pos.x, p.z - pos.z) > 1.6) return;
+    virus.ingredients.forEach((id) => game.playerEffects.infect(id));
+    game.screenFx.splat(virus.color, 8);
+  });
   props.onBreak = (prop) => { if (game.grab.held === prop) game.grab.release(false); };
 
   // ---------- pointer lock / pause
   hud.overlay.addEventListener('click', () => { sfx.unlock(); input.requestLock(); });
   input.onLockChange = (locked) => {
     hud.showOverlay(!locked);
+    if (!locked) { game.screens.naming?.finish(); game.mode?.exit(); }
     if (!locked && game.grab.held) game.grab.release(false);
   };
 
@@ -84,22 +138,44 @@ function boot() {
   }
 
   // One game update + render. Exposed as labzero.tick(dt) for automated tests.
-  function tick(dt) {
+  // render = false skips drawing, for fast long-running tests.
+  function tick(dt, render = true) {
     if (input.hit('help')) hud.toggleHelp();
     if (input.hit('debug')) hud.toggleDebug();
     if (input.pressed.has('KeyP')) {
       game.grab.release(false);
+      game.mode?.exit();
       props.resetAll();
+      eq.machine.reset(game); eq.computer.reset(); eq.power.reset(game);
+      for (const s of game.subjects.subjects) s.cureAll();
+      game.screenFx.clear(); game.playerEffects.clear();
       effects.clearAll();
       hud.toast('Props reset.');
     }
 
-    game.player.enabled = input.locked;
+    if (input.locked && input.hit('wave')) {
+      hud.toast('You wave at the subjects.');
+      if (game.player.body.position.z < 7) events.emit('playerWave');
+    }
+
+    game.player.enabled = input.locked && !game.mode && !game.screens.naming;
     game.player.update(dt); // reads mouse look + jump presses before physics
     physics.step(dt);
     physics.sync();
     game.player.placeCamera(dt);
-    game.grab.update(dt);
+    if (game.mode) { hud.setHint(''); hud.setCrosshair('idle'); game.mode.update(dt); }
+    else if (game.screens.naming) { hud.setHint(''); hud.setCrosshair('idle'); }
+    else game.grab.update(dt);
+    if (game.player.puddle?.kind === 'glitch') game.playerEffects.infect('glitchGoo', 1.2);
+    game.playerEffects.update(dt);
+    for (const k in eq) eq[k].update?.(dt, game);
+    game.stock.update(dt);
+    for (const p of props.props.values()) p.object.userData.idle?.(game.subjects.time + p.id);
+    game.screenFx.tear = 0;
+    game.subjects.update(dt);
+    game.flashlight.update(game.grab.held, input.locked && input.hit('light') && !game.screens.naming);
+    game.tracker.update(dt, game.subjects.subjects);
+    game.music.update();
 
     lighting.update(dt);
     orderScreen.update(dt);
@@ -114,10 +190,17 @@ function boot() {
         `pos ${p.x.toFixed(2)} ${p.y.toFixed(2)} ${p.z.toFixed(2)}\n` +
         `grounded ${game.player.grounded}  slippery ${game.player.slippery}\n` +
         `bodies ${physics.world.bodies.length}  props ${props.props.size}\n` +
-        `draw calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}`;
+        `draw calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\n\n${game.subjects.debugText()}`;
     }
 
-    renderer.render(scene, camera);
+    game.speech.update(dt);
+    if (render) {
+      if (game.mode?.render) game.mode.render(renderer);
+      else renderer.render(scene, camera);
+      game.screenFx.draw(dt, renderer.domElement);
+    } else {
+      scene.updateMatrixWorld();
+    }
     input.endFrame();
   }
   game.tick = tick;

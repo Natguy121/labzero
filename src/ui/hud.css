@@ -48,3 +48,53 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05080b; fon
 .panel table { margin: 0 auto; font: 13px/1.75 monospace; text-align: left; color: #cfe9e4; }
 .panel td:first-child { color: #ffd54a; padding-right: 18px; text-align: right; }
 .panel .small { margin-top: 18px; font: 12px monospace; color: rgba(223,248,242,.5); }
+
+.speech-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
+.bubble { position: absolute; left: 0; top: 0; max-width: 270px; width: max-content; padding: 8px 13px; border-radius: 14px; background: #fff; color: #16212a; font: 600 15px/1.3 'Segoe UI', sans-serif; text-align: center; transform-origin: 50% 100%; box-shadow: 0 3px 12px rgba(0,0,0,.35); border: 2.5px solid #d9772b; }
+.bubble.vera { border-color: #2f8f95; }
+.bubble.sleep { background: transparent; border: 0; box-shadow: none; color: #fff; font-style: italic; text-shadow: 0 1px 4px #000; }
+
+.off { display: none !important; }
+.screenfx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
+.scope { position: fixed; inset: 0; z-index: 12; pointer-events: none; color: #fff; text-align: center; }
+.scope::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle 42vh at 50% 50%, transparent 97%, rgba(0,0,0,.85) 99%, #050708 102%); }
+.scope > div { position: absolute; left: 0; right: 0; }
+.scope-title { top: 2.2vh; font: 700 20px 'Segoe UI', sans-serif; }
+.scope-info { bottom: 4.6vh; font: 14px monospace; color: #bfe9df; }
+.scope-exit { bottom: 1.6vh; font: 600 13px 'Segoe UI', sans-serif; color: rgba(255,255,255,.7); }
+.aim { position: fixed; inset: 0; z-index: 12; pointer-events: none; color: #d9fff4; font: 600 14px monospace;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 2px, transparent 2px 4px), radial-gradient(ellipse at center, transparent 55%, rgba(0,10,12,.75)); }
+.aim > div { position: absolute; }
+.aim-top { left: 24px; top: 20px; }
+.aim-ring { left: 50%; top: 50%; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.75); border-radius: 50%; }
+.aim-ring.locked { border-color: #ffd54a; }
+.aim-ring.good { border-color: #3ddc84; border-width: 3px; }
+.aim-dot { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #ff4d4d; border-radius: 50%; }
+.aim-target { left: 0; right: 0; top: calc(50% + 12vh); text-align: center; color: #ffd54a; font-size: 18px; text-shadow: 0 0 6px #000, 0 1px 3px #000; }
+.aim-result { left: 0; right: 0; top: 24%; text-align: center; font: 800 44px 'Segoe UI', sans-serif; color: #ff6b6b; text-shadow: 0 2px 12px #000; }
+.aim-result.good { color: #3ddc84; }
+.aim-help { left: 0; right: 0; bottom: 26px; text-align: center; font: 600 14px 'Segoe UI', sans-serif; }
+body.aiming .crosshair, body.aiming .tag { display: none; }
+.namer { position: fixed; inset: 0; z-index: 14; display: grid; place-items: center; background: rgba(2,8,10,.45); }
+.sticker { width: 420px; background: #f3efe2; color: #1d232b; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); text-align: center; animation: toastIn .25s ease; }
+.st-head { background: #1d232b; color: #fff; font: 600 13px monospace; padding: 8px; }
+.st-name { font: 700 34px 'Segoe UI', sans-serif; padding: 22px 12px; min-height: 92px; }
+.st-name span { border-right: 3px solid #1d232b; padding: 0 3px; }
+.st-name .sel { background: #b9dcff; }
+.st-foot { font: 13px 'Segoe UI', sans-serif; color: #5d6670; padding-bottom: 14px; }
+body.aiming .crosshair, .scope:not(.off) ~ .hud .crosshair { display: none; }
+
+.bubble.second { border-style: dashed; background: #fff6e0; }
+.tracker { position: fixed; left: 20px; bottom: 46px; z-index: 10; pointer-events: none; display: grid; gap: 8px; }
+.t-row { background: rgba(6,16,20,.78); border-left: 4px solid #d9772b; border-radius: 4px; padding: 8px 14px; font: 14px 'Segoe UI', sans-serif; min-width: 210px; }
+.t-row.vera { border-color: #2f8f95; }
+.t-row span { color: #a9c9c4; font-size: 13px; }
+.t-pips { display: flex; gap: 5px; margin: 6px 0 4px; }
+.t-pips i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); }
+.t-pips .full { background: #3ddc84; }
+.t-pips .now { background: #ffd54a; animation: pipNow .7s infinite alternate; }
+@keyframes pipNow { to { opacity: .35; } }
+.discovery { position: fixed; left: 0; right: 0; top: 15%; z-index: 11; pointer-events: none; text-align: center; animation: toastIn .4s ease; }
+.d-top { font: 700 15px 'Segoe UI', sans-serif; color: #ffd54a; text-shadow: 0 1px 6px #000; }
+.d-name { font: 800 56px 'Segoe UI', sans-serif; line-height: 1.15; color: #fff; text-shadow: 0 3px 22px rgba(0,0,0,.9); }
+.d-sub { font: 600 17px 'Segoe UI', sans-serif; color: #e8fff8; text-shadow: 0 1px 8px #000; }

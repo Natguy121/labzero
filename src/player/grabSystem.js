@@ -47,7 +47,17 @@ export class GrabSystem {
         o = o.parent;
       }
       if (owner?.prop && owner.prop === this.held) continue; // look through what we carry
+      // aim assist: small props lying right next to where you're looking
+      if (!owner && !this.held && blockedAt === Infinity) {
+        let best = null, bd = this.cfg.aimAssist;
+        for (const p of this.game.props.props.values()) {
+          const d = hit.point.distanceTo(p.object.position);
+          if (d < bd) { bd = d; best = p; }
+        }
+        if (best) return { prop: best, hit };
+      }
       if (!owner) { blockedAt = Math.min(blockedAt, hit.distance); continue; } // walls, glass etc. block the ray
+      if (owner.interactable?.range && hit.distance > owner.interactable.range) return null;
       owner.hit = hit;
       return owner;
     }
@@ -63,7 +73,16 @@ export class GrabSystem {
 
     if (this.held) {
       const p = this.held;
-      if (inp.hit('interact') || inp.mouseHit(2)) { this.release(true); }
+      // some machines accept what you're carrying (delivery hatch)
+      // ...either the machine itself, a prop that takes other props, or whatever a docked prop sits in
+      const hv = this.hover;
+      let insert = null;
+      for (const c of [hv?.interactable, hv?.prop, hv?.prop?.dock?.host]) {
+        const text = c?.canInsert?.(this.game, p);
+        if (text) { insert = { target: c, text }; break; }
+      }
+      if (insert && inp.hit('interact')) { insert.target.onInsert(this.game, p); }
+      else if (inp.hit('interact') || inp.mouseHit(2)) { this.release(true); }
       else {
         if (inp.wheel) {
           this.holdDist = THREE.MathUtils.clamp(this.holdDist - inp.wheel * this.cfg.scrollStep,
@@ -76,9 +95,9 @@ export class GrabSystem {
           if (!inp.mouseDown(0)) this.throw();
         }
       }
-      hud.setHeld(this.held ? p.def.label : null);
+      hud.setHeld(this.held ? p.label ?? p.def.label : null);
       hud.setCharge(this.charging ? this.charge : 0);
-      hud.setHint(this.held ? '[LMB hold] Throw   [E / RMB] Drop   [Wheel] Distance   [R] Rotate' : '');
+      hud.setHint(this.held && insert ? `[E] ${insert.text}` : this.held ? (p.hint ? p.hint + '   ' : '') + '[LMB hold] Throw   [E / RMB] Drop   [Wheel] Distance   [R] Rotate' : '');
       hud.setCrosshair(this.held ? 'holding' : 'idle');
       return;
     }
@@ -95,20 +114,24 @@ export class GrabSystem {
 
     if (h?.prop) {
       const tooHeavy = h.prop.def.mass > this.cfg.maxLiftMass;
-      hud.setHint(tooHeavy ? `${h.prop.def.label} — too heavy` : `[E] Grab ${h.prop.def.label}`);
+      const name = h.prop.label ?? h.prop.def.label, dock = h.prop.dock;
+      const canAim = h.prop.virus && dock?.host?.label === 'Robot Arm';
+      hud.setHint(tooHeavy ? `${name} — too heavy` : `[E] ${dock ? 'Take' : 'Grab'} ${name}${canAim ? '   [Q] Take aim' : ''}`);
+      if (canAim && inp.hit('altUse')) { dock.host.onUse(this.game); return; }
       hud.setCrosshair(tooHeavy ? 'blocked' : 'grab');
       if (inp.hit('interact') || inp.mouseHit(0)) {
         if (tooHeavy) {
           this.game.sfx.denied();
           hud.toast(h.prop.def.heavyHint || 'Too heavy to lift alone.');
-        } else this.grab(h.prop);
+        } else if (dock?.locked) this.game.sfx.denied();
+        else this.grab(h.prop);
       }
     } else if (h?.interactable) {
       const it = h.interactable;
       hud.setHint(typeof it.hint === 'function' ? it.hint() : it.hint);
       hud.setCrosshair('use');
       if (inp.hit('interact') && it.onUse) it.onUse(this.game);
-      if (it.onKey) for (const a of ['penColor']) if (inp.hit(a)) it.onKey(this.game, a);
+      if (it.onKey) for (const a of ['altUse']) if (inp.hit(a)) it.onKey(this.game, a);
       if (inp.mouseDown(0) && it.onPrimaryHold) { it.onPrimaryHold(this.game, h.hit); this.activeUse = it; }
       else if (inp.mouseDown(2) && it.onSecondaryHold) { it.onSecondaryHold(this.game, h.hit); this.activeUse = it; }
     } else {
@@ -119,6 +142,7 @@ export class GrabSystem {
 
   grab(prop) {
     const body = prop.body;
+    prop.dock?.release();
     prop.held = true;
     this.held = prop;
     this.snagTime = 0;
@@ -135,13 +159,14 @@ export class GrabSystem {
     const d = this.eye.distanceTo(_v.set(body.position.x, body.position.y, body.position.z));
     this.holdDist = THREE.MathUtils.clamp(d, this.cfg.minHoldDistance, this.cfg.holdDistance);
     this.game.sfx.pickup();
+    this.game.onGrab?.(prop);
   }
 
   release(playSound) {
     const prop = this.held;
     if (!prop) return;
     prop.held = false;
-    prop.body.collisionFilterMask = GROUP.WORLD | GROUP.PLAYER | GROUP.PROP;
+    prop.body.collisionFilterMask = GROUP.WORLD | GROUP.PLAYER | GROUP.PROP | GROUP.SUBJECT;
     this.held = null;
     this.charging = false;
     this.charge = 0;
@@ -170,7 +195,9 @@ export class GrabSystem {
     const c = this.cfg, body = prop.body;
     this.camera.getWorldDirection(this.viewDir);
     this.player.eyePhysics(this.eye);
-    const target = _v.copy(this.viewDir).multiplyScalar(this.holdDist).add(this.eye);
+    const tool = prop.def.tool, yaw = this.player.yaw;
+    const target = _v.copy(this.viewDir).multiplyScalar(tool ? 0.6 : this.holdDist).add(this.eye);
+    if (tool) { target.x += Math.cos(yaw) * 0.25; target.z -= Math.sin(yaw) * 0.25; target.y -= 0.22; }
     const dx = target.x - body.position.x, dy = target.y - body.position.y, dz = target.z - body.position.z;
     const dist = Math.hypot(dx, dy, dz);
     // only drop if it stays snagged (fast mouse flicks shouldn't drop things)
@@ -189,7 +216,8 @@ export class GrabSystem {
     body.velocity.set(vx, vy, vz);
 
     // rotation: follow player yaw + user rotate offset
-    _q.setFromAxisAngle(Y, this.player.yaw + this.rotOffset).multiply(this.relQuat);
+    if (tool) _q.copy(this.camera.quaternion).multiply(_q2.setFromAxisAngle(Y, Math.PI)); // points where you look
+    else _q.setFromAxisAngle(Y, yaw + this.rotOffset).multiply(this.relQuat);
     _q2.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
     const err = _q.multiply(_q2.invert());
     if (err.w < 0) { err.x = -err.x; err.y = -err.y; err.z = -err.z; err.w = -err.w; }

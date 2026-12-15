@@ -9,6 +9,9 @@ const CONTROLS_TABLE = [
   ['LMB (hold)', 'Charge throw'],
   ['E / RMB', 'Drop'],
   ['Wheel · R', 'Hold distance · rotate'],
+  ['G', 'Wave at the subjects'],
+  ['Q', 'Second option (when shown)'],
+  ['F', 'Flashlight on / off (while holding it)'],
   ['H', 'Controls'],
   ['P', 'Reset props (debug)'],
   ['F3', 'Debug info'],
@@ -30,7 +33,7 @@ export class Hud {
     this.chargeBar = el('', this.chargeBox);
     this.toasts = el('toasts', this.root);
     this.tag = el('tag', this.root);
-    this.tag.textContent = 'LABZERO · PHASE 1 PROTOTYPE';
+    this.tag.textContent = 'LABZERO · PHASE 4 PROTOTYPE';
     this.fps = el('fps', this.root);
     this.debug = el('debug', this.root);
     this.help = el('help', this.root);
@@ -43,7 +46,7 @@ export class Hud {
         <h2>NOVA HELIX LABS · NIGHT 01 · ORIENTATION</h2>
         <div class="go">CLICK TO ENTER THE LAB</div>
         <table>${CONTROLS_TABLE.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
-        <div class="small">Phase 1 build — lab, containment glass, movement, grab &amp; throw.<br>Esc to pause.</div>
+        <div class="small">Phase 4 build — real mutations. Start with a pure Twin Cell virus. Steps are on the big screen behind you.<br>Esc to pause.</div>
       </div>`;
 
     this._hint = ''; this._held = ''; this._cross = '';

@@ -6,7 +6,8 @@ import { PROP_TYPES } from '../data/props.data.js';
 import { PROP_MODELS } from './propModels.js';
 
 export class PropSystem {
-  constructor({ scene, physics, mats, sfx, effects, cfg }) {
+  constructor({ scene, physics, mats, sfx, effects, cfg, events }) {
+    this.events = events;
     this.scene = scene;
     this.physics = physics;
     this.mats = mats;
@@ -18,6 +19,7 @@ export class PropSystem {
     this.nextId = 1;
     this.spawnLog = []; // for reset
     this.onBreak = null;
+    this.onSpawn = null;
   }
 
   spawn(typeId, pos, opts = {}, log = true) {
@@ -30,9 +32,9 @@ export class PropSystem {
       mass: def.mass,
       material: def.bouncy ? this.physics.materials.rubber : this.physics.materials.default,
       collisionFilterGroup: GROUP.PROP,
-      collisionFilterMask: GROUP.WORLD | GROUP.PLAYER | GROUP.PROP,
+      collisionFilterMask: GROUP.WORLD | GROUP.PLAYER | GROUP.PROP | GROUP.SUBJECT,
       linearDamping: 0.02,
-      angularDamping: 0.12,
+      angularDamping: def.angularDamping ?? 0.12,
     });
     for (const s of shapes) body.addShape(s.shape, s.offset, s.quat);
     body.position.set(pos.x, pos.y, pos.z);
@@ -52,12 +54,14 @@ export class PropSystem {
     this.physics.addBody(body, object);
     this.scene.add(object);
     this.props.set(prop.id, prop);
+    if (opts.virus) prop.label = opts.virus.name;
+    this.onSpawn?.(prop);
     if (log) this.spawnLog.push([typeId, { ...pos }, opts]);
     return prop;
   }
 
   _onCollide(prop, e) {
-    if (prop.broken) return;
+    if (prop.broken || prop.dock) return;
     const speed = Math.abs(e.contact.getImpactVelocityAlongNormal());
     const now = performance.now() / 1000;
     const other = e.body;
@@ -68,7 +72,11 @@ export class PropSystem {
       prop.lastSound = now;
       const p = prop.body.position;
       this.sfx.impact(prop.def.surface, speed, p);
-      if (otherSurface === 'glassWall') this.sfx.glassWall(speed, p);
+      if (otherSurface === 'glassWall') {
+        this.sfx.glassWall(speed, p);
+        // only hits from the lab side count as "someone threw that"
+        if (p.z > 0 && speed > 3) this.events.emit('glassHit', { x: p.x, pos: { x: p.x, y: p.y, z: p.z }, speed });
+      }
     }
 
     const breakSpeed = prop.def.breakSpeed ?? this.cfg.breakables.defaultBreakSpeed;
@@ -85,13 +93,16 @@ export class PropSystem {
     const shardColor = prop.def.surface === 'ceramic' ? 0xf2f2f2 : 0xdff4ff;
     const count = Math.round(this.cfg.breakables.shardCount * (prop.def.puddleScale ?? 1));
     this.effects.spawnShards(pos, shardColor, count, vel, prop.def.surface === 'glass');
-    if (prop.def.liquid) this.effects.spawnPuddle(pos, prop.color, prop.def.puddleScale ?? 1);
+    if (prop.def.liquid) this.effects.spawnPuddle(pos, prop.color, prop.def.puddleScale ?? 1, prop.def.spill);
     this.sfx.shatter(pos, prop.def.surface);
     if (prop.def.liquid) this.sfx.splash(pos);
+    this.events.emit('jarBroken', { x: pos.x, pos, prop });
     if (this.onBreak) this.onBreak(prop);
   }
 
   remove(prop) {
+    const d = prop.dock;
+    if (d) { d.prop = null; prop.dock = null; d.onTake?.(prop); }
     this.physics.removeBody(prop.body);
     this.scene.remove(prop.object);
     prop.object.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });

@@ -45,6 +45,10 @@ export class PlayerController {
     this.prevVy = 0;
     this.time = 0;
     this.enabled = true;
+    this.shakeK = 0;
+    this.mods = { speed: 1, jump: 1, web: 1 }; // temporary virus effects
+    this.knockT = 0;
+    this.puddle = null;
 
     this._fwd = new THREE.Vector3();
     this._right = new THREE.Vector3();
@@ -64,6 +68,16 @@ export class PlayerController {
     return out.set(p.x, p.y - this.cfg.radius + this.eyeHeight, p.z);
   }
 
+  /** Camera shake, 0..1. */
+  shake(k) { this.shakeK = Math.min(1.2, Math.max(this.shakeK, k)); }
+
+  /** Shove the player (explosions). */
+  knock(x, y, z) {
+    const v = this.body.velocity;
+    v.set(v.x + x, Math.max(v.y, y), v.z + z);
+    this.knockT = 0.6;
+  }
+
   fixedUpdate(h) {
     const c = this.cfg, body = this.body, v = body.velocity;
     this.time += h;
@@ -77,7 +91,9 @@ export class PlayerController {
     if (this.grounded && !wasGrounded && this.prevVy < -3) this.sfx.land(Math.min(1, -this.prevVy / 9));
     this.prevVy = v.y;
 
-    this.slippery = this.grounded && this.effects.isSlippery(this.feet());
+    this.puddle = this.grounded ? this.effects.puddleAt(this.feet()) : null;
+    const spill = this.puddle?.kind;
+    this.slippery = spill === 'slippery';
 
     // wish direction
     const inp = this.input;
@@ -96,9 +112,12 @@ export class PlayerController {
 
     const crouch = this.enabled && inp.down('crouch');
     const sprint = this.enabled && inp.down('sprint') && !crouch && fz < 0;
-    const speed = crouch ? c.crouchSpeed : sprint ? c.sprintSpeed : c.walkSpeed;
+    const speed = (crouch ? c.crouchSpeed : sprint ? c.sprintSpeed : c.walkSpeed) * this.mods.speed * this.mods.web * (spill === 'sticky' ? 0.3 : 1);
     let accel = this.grounded ? c.groundAccel : c.airAccel;
     if (this.slippery) accel = c.slipperyAccel;
+    this.knockT = Math.max(0, this.knockT - h);
+    if (this.knockT > 0) accel = 1.2;
+    if (spill === 'bouncy' && v.y < 0.5) { v.y = 5.2; this.grounded = false; this.sfx.boing(this.feet()); }
     const k = Math.min(1, accel * h);
     v.x += (wx * speed - v.x) * k;
     v.z += (wz * speed - v.z) * k;
@@ -107,7 +126,7 @@ export class PlayerController {
     if (this.jumpBuffer > 0) {
       this.jumpBuffer -= h;
       if (this.time - this.lastGrounded <= c.coyoteTime && !crouch) {
-        v.y = c.jumpVelocity;
+        v.y = c.jumpVelocity * this.mods.jump * (spill === 'sticky' ? 0.5 : 1);
         this.jumpBuffer = 0;
         this.lastGrounded = -1;
         this.grounded = false;
@@ -151,6 +170,13 @@ export class PlayerController {
 
     const ip = this.body.interpolatedPosition;
     this.camera.position.set(ip.x, ip.y - c.radius + this.eyeHeight + bob, ip.z);
+
+    if (this.shakeK > 0.002) {
+      const k = this.shakeK ** 1.3, r = () => Math.random() - 0.5;
+      this.camera.position.x += r() * 0.09 * k; this.camera.position.y += r() * 0.09 * k;
+      this.camera.rotation.z += r() * 0.05 * k; this.camera.rotation.x += r() * 0.03 * k;
+      this.shakeK *= Math.exp(-dt * 4.5);
+    }
 
     // safety: fell out of the world
     if (this.body.position.y < -10) this.respawn();

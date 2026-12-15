@@ -219,6 +219,17 @@ export const tex = {
     }, { repeat: false });
   },
 
+  // short label strip that shrinks its text to fit
+  band(text) {
+    return make(`band:${text}`, 512, 104, (g, w, h) => {
+      g.fillStyle = '#f3efe2'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#1d232b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let s = 62;
+      do { g.font = `bold ${s}px sans-serif`; s -= 2; } while (g.measureText(text).width > w - 36);
+      g.fillText(text, w / 2, h / 2 + 3);
+    }, { repeat: false });
+  },
+
   sign(text, { bg = '#1d232b', fg = '#f2c200', w = 512, h = 128, font = 'bold 54px monospace' } = {}) {
     return make(`sign:${text}:${bg}:${fg}:${w}x${h}`, w, h, (g) => {
       g.fillStyle = bg; g.fillRect(0, 0, w, h);

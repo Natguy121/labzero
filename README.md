@@ -25,6 +25,9 @@ Three.js and the physics library load from the jsdelivr CDN, so you need an inte
 | E or RMB | Drop |
 | Mouse wheel · R | Hold distance · rotate held prop 45° |
 | Whiteboard: LMB · RMB · Q | Draw · erase · change pen colour |
+| G | Wave at the subjects |
+| F | Flashlight on / off while holding it |
+| Q | Second option when one is shown (tease on the intercom, change snack) |
 | H · F3 · P | Controls panel · debug info · reset all props |
 | Esc | Pause |
 
@@ -55,6 +58,33 @@ src/
   props/propSystem.js     prop spawning, impact sounds, breaking
   player/playerController.js  first-person capsule controller
   player/grabSystem.js    grab / carry / rotate / throw + interactables
+  core/events.js          event bus: glass taps, alarms, deliveries (what subjects react to)
+  data/subjects.data.js   Bruno and Vera: looks, personality, reactions, all dialogue
+  data/intercom.data.js   what players say over the intercom
+  subjects/subjectRig.js  jointed procedural body + animated face
+  subjects/poses.js       poses, gestures and facial expressions
+  subjects/behaviors.js   behavior registry (one generator function per behavior)
+  subjects/subject.js     one subject: meters, needs, memory, walking, holding things
+  subjects/subjectSystem.js  perception, choosing behaviors, reactions, teaming up
+  subjects/nav.js         pathfinding on the chamber floor
+  subjects/infections.js  first symptoms and side effects of a virus
+  subjects/rigHead.js     a complete expressive head (Double Head uses two)
+  subjects/mutations/     base.js (life cycle), doubleHead.js, glitchSpider.js
+  data/mutations.data.js  mutation recipes, counters and dialogue
+  lab/power.js, flashlight.js  breaker panel, flashlight
+  ui/tracker.js           mutation progress on the HUD
+  data/ingredients.data.js  ingredients, clashes, machine settings, side effects
+  lab/virology.js         the crafting rules (pure functions, reusable on a server)
+  lab/virusMachine.js     the Virus Machine
+  lab/virusCreature.js    the virus as an animated creature
+  lab/stations.js         fridge, microscope, analysis computer
+  lab/injector.js         injector station, robot arm, aiming
+  lab/research.js         discoveries and virus log
+  lab/stock.js, dock.js   jar restocking; spots that hold a prop in place
+  player/playerEffects.js temporary effects on the player
+  ui/screens.js, screenFx.js  microscope / aiming / naming views; goo and glitch overlays
+  ui/speech.js            speech bubbles
+  audio/music.js          chamber radio
   audio/sfx.js            procedural Web Audio sound effects (3D positioned)
   ui/hud.js, hud.css      minimal HUD, pause / start overlay
 ```
@@ -62,16 +92,50 @@ src/
 To add a prop, add an entry to `props.data.js` and place it in `lab.layout.js`. If it needs a new shape, add a model to `propModels.js`.
 To add furniture, add a function to `FURNITURE` in `furniture.js` and reference it from the layout.
 
-`window.labzero.tick(dt)` steps the game manually. It's used for automated testing in the browser console.
+To add a subject behavior, add a function to `BEHAVIORS` in `behaviors.js` and give it a weight per subject in `subjects.data.js`.
+To add a line or change a reaction, edit only `subjects.data.js`.
+
+To add a mutation, add its recipe to `mutations.data.js`, write a class that extends `Mutation` in `subjects/mutations/`, and list it in `MUTATION_CLASSES` in `subject.js`.
+To add an ingredient, add it to `ingredients.data.js` and give it a symptom with the same id in `infections.js`.
+
+`window.labzero.tick(dt, render)` steps the game manually. It's used for automated testing in the browser console.
 
 ## Phase status
+
+**Phase 4 is done:** the first two real mutations, each with five animated stages (warning, buildup, emergence, final form, personality change).
+
+- **Double Head** (Twin Cell): a second head with its own hair, mood and dialogue. The heads argue, fight over steering and fall over. Load ingredients in the Virus Machine and both heads judge the mix: one always tells the truth, the other always lies. Counter: one snack for each head.
+- **Glitch Spider** (Spider Extract + Glitch Goo): four glitching legs that climb walls and ceilings, teleport short distances, web the glass and step through it for two seconds. The legs sometimes fail and drop the subject. Counters: the flashlight freezes it, rebooting the main power calms it.
+- Both can grow on one subject. A mutation lasts about 2.5 to 5.5 minutes, then wears off.
+- New equipment: flashlight (F while holding it) and the main power breaker, both by the right wall.
+- Not yet: antidotes and real escapes (Phase 6), the other 16 core mutations and special hybrid behavior (Phase 8). The power breaker moves to the generator room in Phase 9.
+
+**Phase 3 is done:** ingredients, Virus Machine, injector.
+
+- 4 ingredients as physical jars: Twin Cell, Spider Extract, Frog Jelly (shelves) and the rare Glitch Goo (fridge). Each has its own spill hazard: slippery, sticky, bouncy, glitchy. Used jars are restocked after a while.
+- Virus Machine: 3 slots (first ingredient is strongest), temperature, spin, dose, MIX. Too much heat triggers a warning; press the button again to vent, or it explodes and covers you in goo.
+- Finished viruses come out as a vial you can name. The microscope shows the virus as a creature that hints at its effects. The analysis computer scans anything and keeps a virus log.
+- Injector: load a vial, connect it to the robot arm console, aim through the arm camera, fire when the ring is small. Misses land in the furniture.
+- Trust decides how subjects react to the arm: walk up, keep their distance, or run.
+- Injected subjects show temporary symptoms for about 20 to 90 seconds. Injecting also reveals each ingredient's hidden effect.
+- Viruses that get on you cause short effects: double vision, super speed, high jumps, screen glitches.
+- Not yet: hitting teammates (Phase 5), the 4th machine slot (Phase 7), the other ingredients (Phase 8).
+
+**Phase 2 is done:** Bruno and Vera live in the test chamber.
+
+- Idle and social behaviors: wander, sit, sleep, stretch, knock, wave, point, complain, ask for food, play ball, chat, look in the mirror, watch TV, watch the player, dance, hide.
+- Hidden meters (trust, stress, stability) and needs (hunger, tiredness, boredom). Press F3 to see them.
+- They react to glass taps, objects thrown at the glass, broken jars, the alarm, the intercom, waving, music, food and toys. Vera counts what you do.
+- They react to each other: jealousy over food, laughing at ball hits, conversations, and teaming up against you when both have low trust.
+- Lab equipment: intercom and radio console by the glass, snack machine by the Storage door, working delivery hatch.
+- Voices are babble sounds with speech bubbles.
 
 **Phase 1 is done:** lab room, test chamber, glass wall, first-person movement, grabbing and throwing.
 
 What works:
 - Main Lab with ingredient shelves (40+ glowing specimen jars), cold fridge, Virus Machine, centrifuge, microscope, analysis computer, injector station, Director order screen, emergency button, drawable whiteboard, 4 locked doors (Storage, Security, Generator, Airlock) and an air vent.
 - Test Chamber behind the glass: padded walls, warm lighting, 2 beds, 2 chairs, table, mirror, TV, CCTV cameras, gas vents, speaker, robotic arm, airlock door, A/B subject floor markers and a ball.
-- Glass wall: 4 transmissive glass panes, steel mullions with bolts, fingerprints and breath fog, pass-through hatch, stencils. A solid collider with its own impact sound.
+- Glass wall: 4 clear glass panes, steel mullions with bolts, fingerprints and breath fog, pass-through hatch, stencils. A solid collider with its own impact sound.
 - Movement: walk, sprint, crouch, jump with buffer and coyote time, head bob, footsteps, landing sounds.
 - Grab system: velocity-driven carrying (held items still collide with the world), scroll distance, rotate, charged throw that inherits your movement. Heavy items lag behind, and the 80 kg gas tank is too heavy to carry alone.
 - Physics comedy: glass jars, beakers and mugs shatter into shards and spill glowing puddles that make you slip. The rubber duck squeaks, and the ball bounces.
@@ -79,7 +143,7 @@ What works:
 - Rendering takes about 6.5 ms per frame at 1024×768 on an RTX laptop GPU, and physics about 0.15 ms.
 
 Known gaps and placeholders, all planned for later phases:
-- Machines and doors only show a "coming in Phase N" message.
+- The doors are locked and the centrifuge does nothing yet.
 - The glass reflects a generic environment map, not real-time reflections. True reflections are expensive and planned for polish (Phase 10).
 - The glass doesn't crack yet (Phase 6).
 - Models and textures are procedural placeholders, and sounds are synthesized.
