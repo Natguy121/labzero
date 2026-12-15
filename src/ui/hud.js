@@ -1,0 +1,83 @@
+// Minimal sci-fi HUD (DOM overlay). Detailed info lives on in-world screens.
+const CONTROLS_TABLE = [
+  ['WASD', 'Move'],
+  ['Mouse', 'Look'],
+  ['Shift', 'Sprint'],
+  ['Space', 'Jump'],
+  ['Ctrl / C', 'Crouch'],
+  ['E / LMB', 'Grab · use'],
+  ['LMB (hold)', 'Charge throw'],
+  ['E / RMB', 'Drop'],
+  ['Wheel · R', 'Hold distance · rotate'],
+  ['H', 'Controls'],
+  ['P', 'Reset props (debug)'],
+  ['F3', 'Debug info'],
+];
+
+export class Hud {
+  constructor() {
+    const el = (cls, parent, tag = 'div') => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      parent.appendChild(e);
+      return e;
+    };
+    this.root = el('hud', document.body);
+    this.crosshair = el('crosshair', this.root);
+    this.hint = el('hint', this.root);
+    this.held = el('held', this.root);
+    this.chargeBox = el('charge', this.root);
+    this.chargeBar = el('', this.chargeBox);
+    this.toasts = el('toasts', this.root);
+    this.tag = el('tag', this.root);
+    this.tag.textContent = 'LABZERO · PHASE 1 PROTOTYPE';
+    this.fps = el('fps', this.root);
+    this.debug = el('debug', this.root);
+    this.help = el('help', this.root);
+    this.help.innerHTML = CONTROLS_TABLE.map(([k, v]) => `<b>${k}</b>${v}`).join('<br>');
+
+    this.overlay = el('overlay', document.body);
+    this.overlay.innerHTML = `
+      <div class="panel">
+        <h1>LABZERO</h1>
+        <h2>NOVA HELIX LABS · NIGHT 01 · ORIENTATION</h2>
+        <div class="go">CLICK TO ENTER THE LAB</div>
+        <table>${CONTROLS_TABLE.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+        <div class="small">Phase 1 build — lab, containment glass, movement, grab &amp; throw.<br>Esc to pause.</div>
+      </div>`;
+
+    this._hint = ''; this._held = ''; this._cross = '';
+    this._fpsAcc = 0; this._fpsFrames = 0;
+  }
+
+  setHint(t) { if (t !== this._hint) { this._hint = t; this.hint.textContent = t; } }
+  setHeld(t) { t = t || ''; if (t !== this._held) { this._held = t; this.held.textContent = t; } }
+  setCrosshair(state) { if (state !== this._cross) { this._cross = state; this.crosshair.className = 'crosshair ' + state; } }
+  setCharge(k) {
+    this.chargeBox.classList.toggle('on', k > 0);
+    this.chargeBar.style.width = `${Math.round(k * 100)}%`;
+  }
+
+  toast(msg, ms = 3200) {
+    while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    this.toasts.appendChild(t);
+    setTimeout(() => t.classList.add('out'), ms);
+    setTimeout(() => t.remove(), ms + 450);
+  }
+
+  showOverlay(show) { this.overlay.classList.toggle('hidden', !show); }
+  toggleHelp() { this.help.classList.toggle('on'); }
+  toggleDebug() { this.debug.classList.toggle('on'); }
+  get debugOn() { return this.debug.classList.contains('on'); }
+
+  tickFps(dt) {
+    this._fpsAcc += dt; this._fpsFrames++;
+    if (this._fpsAcc >= 0.5) {
+      this.fps.textContent = `${Math.round(this._fpsFrames / this._fpsAcc)} FPS`;
+      this._fpsAcc = 0; this._fpsFrames = 0;
+    }
+  }
+}
