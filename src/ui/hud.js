@@ -17,6 +17,14 @@ const CONTROLS_TABLE = [
   ['F3', 'Debug info'],
 ];
 
+const TOUCH_TABLE = [
+  ['Left thumb', 'Move (push far to sprint)'],
+  ['Drag right side', 'Look around'],
+  ['Buttons', 'Appear for whatever you look at'],
+  ['Hold Throw', 'Charge, then let go'],
+];
+const rows = (t) => `<table>${t.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+
 export class Hud {
   constructor() {
     const el = (cls, parent, tag = 'div') => {
@@ -44,15 +52,18 @@ export class Hud {
       <div class="panel">
         <h1>LABZERO</h1>
         <h2>NOVA HELIX LABS · NIGHT 01 · ORIENTATION</h2>
-        <div class="go">CLICK TO ENTER THE LAB</div>
-        <table>${CONTROLS_TABLE.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
-        <div class="small">Phase 4 build — real mutations. Start with a pure Twin Cell virus. Steps are on the big screen behind you.<br>Esc to pause.</div>
+        <div class="go"><span class="for-mouse">CLICK</span><span class="for-touch">TAP</span> TO ENTER THE LAB</div>
+        <div class="account"></div>
+        <div class="for-mouse">${rows(CONTROLS_TABLE)}</div>
+        <div class="for-touch">${rows(TOUCH_TABLE)}<button type="button" class="reset">Reset the lab</button></div>
+        <div class="small">Phase 4 build — real mutations. Start with a pure Twin Cell virus. Steps are on the big screen behind you.<span class="for-mouse"><br>Esc to pause.</span></div>
       </div>`;
 
     this._hint = ''; this._held = ''; this._cross = '';
     this._fpsAcc = 0; this._fpsFrames = 0;
   }
 
+  get rawHint() { return this._hint; }
   setHint(t) { if (t !== this._hint) { this._hint = t; this.hint.textContent = t; } }
   setHeld(t) { t = t || ''; if (t !== this._held) { this._held = t; this.held.textContent = t; } }
   setCrosshair(state) { if (state !== this._cross) { this._cross = state; this.crosshair.className = 'crosshair ' + state; } }

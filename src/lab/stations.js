@@ -84,6 +84,7 @@ export class ScopeMode {
     const ing = prop.def.ingredient, v = prop.opts.virus;
     const data = v ?? { power: { [ing]: 1 }, color: INGREDIENTS[ing].color, seed: prop.id * 31, speed: 0.8 };
     this.g = g;
+    this.touchHint = '[E] Leave the microscope';
     this.t = 0;
     this.scene = new THREE.Scene();
     const bg = new THREE.Color(data.color).lerp(new THREE.Color(0xe9f6ee), 0.6);

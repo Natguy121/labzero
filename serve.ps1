@@ -1,49 +1,29 @@
-# LabZero local dev server (no Node.js required).
-# Serves this folder at http://localhost:5173/ with correct MIME types for ES modules.
-param([int]$Port = 5173)
+# LabZero local server (no Node.js required): game files + player accounts.
+#   serve.ps1          only this computer can connect
+#   serve.ps1 -Lan     phones on the same Wi-Fi can connect too
+param([int]$Port = 5173, [switch]$Lan, [string]$DataDir = '')
 
-$root = [IO.Path]::GetFullPath((Split-Path -Parent $MyInvocation.MyCommand.Path)).TrimEnd('\') + '\'
-$mime = @{
-  '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.mjs' = 'text/javascript; charset=utf-8'
-  '.css' = 'text/css; charset=utf-8'; '.json' = 'application/json; charset=utf-8'; '.txt' = 'text/plain; charset=utf-8'
-  '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.jpeg' = 'image/jpeg'; '.svg' = 'image/svg+xml'; '.ico' = 'image/x-icon'
-  '.wav' = 'audio/wav'; '.mp3' = 'audio/mpeg'; '.ogg' = 'audio/ogg'; '.glb' = 'model/gltf-binary'; '.gltf' = 'model/gltf+json'
-  '.wasm' = 'application/wasm'
-}
-
-$listener = New-Object System.Net.HttpListener
-$listener.Prefixes.Add("http://localhost:$Port/")
-$listener.Start()
-Write-Host "LabZero dev server running at http://localhost:$Port/  (Ctrl+C to stop)"
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not $DataDir) { $DataDir = Join-Path $root 'server-data' }
 
 try {
-  while ($listener.IsListening) {
-    $ctx = $listener.GetContext()
-    $req = $ctx.Request
-    $res = $ctx.Response
-    try {
-      $rel = [Uri]::UnescapeDataString($req.Url.AbsolutePath).TrimStart('/')
-      if ($rel -eq '' -or $rel.EndsWith('/')) { $rel = $rel + 'index.html' }
-      $full = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $rel))
-      if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -or -not [IO.File]::Exists($full)) {
-        $res.StatusCode = 404
-        $bytes = [Text.Encoding]::UTF8.GetBytes("404 Not Found: $rel")
-        $res.ContentType = 'text/plain; charset=utf-8'
-      } else {
-        $ext = [IO.Path]::GetExtension($full).ToLowerInvariant()
-        if ($mime.ContainsKey($ext)) { $res.ContentType = $mime[$ext] } else { $res.ContentType = 'application/octet-stream' }
-        $bytes = [IO.File]::ReadAllBytes($full)
-      }
-      $res.Headers.Add('Cache-Control', 'no-store')
-      $res.ContentLength64 = $bytes.Length
-      $res.OutputStream.Write($bytes, 0, $bytes.Length)
-      Write-Host ("{0} {1} -> {2}" -f $req.HttpMethod, $req.Url.AbsolutePath, $res.StatusCode)
-    } catch {
-      Write-Host "Error serving $($req.Url.AbsolutePath): $_"
-    } finally {
-      $res.OutputStream.Close()
-    }
-  }
-} finally {
-  $listener.Stop()
+  Add-Type -Path (Join-Path $root 'server\LabServer.cs') -ReferencedAssemblies 'System', 'System.Core', 'System.Web.Extensions' -ErrorAction Stop
+  $server = New-Object LabZero.Server($root, $DataDir)
+  $server.Start($Port, [bool]$Lan)
+} catch {
+  Write-Host "LabZero could not start: $($_.Exception.Message)"
+  Write-Host "If port $Port is in use, the game is probably already running in another window."
+  exit 1
 }
+
+Write-Host "LabZero is running at http://localhost:$Port/  (Ctrl+C to stop)"
+if ($Lan) {
+  $ips = @(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress })
+  Write-Host ''
+  foreach ($ip in $ips) { Write-Host "  On your phone (same Wi-Fi), open:  http://${ip}:$Port/" }
+  Write-Host ''
+  Write-Host 'If Windows asks about the firewall, allow it, or the phone cannot connect.'
+  Write-Host 'Passwords are not encrypted on the way over Wi-Fi: only use this on a network you trust,'
+  Write-Host 'and do not reuse a password from somewhere else.'
+}
+while ($true) { Start-Sleep -Seconds 1 }

@@ -103,15 +103,16 @@ export class PlayerController {
       if (inp.down('back')) fz += 1;
       if (inp.down('left')) fx -= 1;
       if (inp.down('right')) fx += 1;
+      fx += inp.stick.x; fz += inp.stick.y;
     }
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     let wx = fx * cos + fz * sin;
     let wz = -fx * sin + fz * cos;
     const len = Math.hypot(wx, wz);
-    if (len > 0) { wx /= len; wz /= len; }
+    if (len > 1) { wx /= len; wz /= len; }
 
     const crouch = this.enabled && inp.down('crouch');
-    const sprint = this.enabled && inp.down('sprint') && !crouch && fz < 0;
+    const sprint = this.enabled && (inp.down('sprint') || inp.stick.run) && !crouch && fz < 0;
     const speed = (crouch ? c.crouchSpeed : sprint ? c.sprintSpeed : c.walkSpeed) * this.mods.speed * this.mods.web * (spill === 'sticky' ? 0.3 : 1);
     let accel = this.grounded ? c.groundAccel : c.airAccel;
     if (this.slippery) accel = c.slipperyAccel;

@@ -141,6 +141,18 @@ export const CONFIG = {
 
   power: { rebootTime: 3.4 },
   flashlight: { intensity: 130, range: 17, angle: 0.27 },
+
+  touch: {
+    lookSpeed: 2.6, // camera turn per pixel dragged, compared with a mouse
+    stickRadius: 56, deadZone: 0.14, // pixels; fraction of the radius that does nothing
+    runAt: 1.45, // push this many radiuses to sprint
+    aimAssist: 0.26, // replaces grab.aimAssist: thumbs are less exact
+    // lighter graphics on phones
+    maxPixelRatio: 1.5, minPixelRatio: 0.7, shadows: false,
+    targetFps: 26, // below this (some phones cap games at 30) the picture gets less sharp until it runs well
+  },
+  account: { saveDelay: 1.5 }, // seconds after a discovery before progress is saved
+
   accessibility: { shake: 1, glitch: 1 }, // 0 = off (options menu in Phase 10)
 
   injector: {    sway: 0.011, // radians the arm camera drifts

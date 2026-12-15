@@ -98,3 +98,65 @@ body.aiming .crosshair, .scope:not(.off) ~ .hud .crosshair { display: none; }
 .d-top { font: 700 15px 'Segoe UI', sans-serif; color: #ffd54a; text-shadow: 0 1px 6px #000; }
 .d-name { font: 800 56px 'Segoe UI', sans-serif; line-height: 1.15; color: #fff; text-shadow: 0 3px 22px rgba(0,0,0,.9); }
 .d-sub { font: 600 17px 'Segoe UI', sans-serif; color: #e8fff8; text-shadow: 0 1px 8px #000; }
+
+/* ---------- account box on the start screen */
+.account { margin: 0 auto 20px; font: 14px/1.5 'Segoe UI', sans-serif; cursor: default; }
+.account.busy { opacity: .6; pointer-events: none; }
+.ac-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; }
+.account button, .reset { padding: 8px 14px; min-height: 36px; background: rgba(95,242,214,.1); border: 1px solid rgba(95,242,214,.5); border-radius: 4px; color: #dff8f2; font: 600 14px 'Segoe UI', sans-serif; cursor: pointer; }
+.account button:hover, .reset:hover { background: rgba(95,242,214,.22); }
+.account button:focus-visible, .account input:focus-visible { outline: 2px solid #ffd54a; outline-offset: 2px; }
+.account [type=submit] { background: #5ff2d6; color: #04201b; }
+.account [type=submit]:hover { background: #8ff7e3; }
+.account form { margin: 14px auto 0; max-width: 340px; text-align: left; }
+.account label { display: block; margin-bottom: 10px; }
+.account input { display: block; width: 100%; margin-top: 3px; padding: 9px 10px; font: 16px 'Segoe UI', sans-serif; color: #fff; background: #0a1c22; border: 1px solid rgba(223,248,242,.4); border-radius: 4px; }
+.ac-note { margin-bottom: 12px; color: #a9c9c4; font-size: 13px; }
+.ac-note:empty { display: none; }
+.ac-error { margin-top: 10px; color: #ff9a8f; }
+.ac-error:empty { display: none; }
+
+/* ---------- touch controls */
+.for-touch, body.touch .for-mouse { display: none; }
+body.touch .for-touch { display: revert; }
+body.touch { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+body.touch .overlay { touch-action: pan-y; overflow: auto; }
+body.touch .account input, body.touch .sticker input { -webkit-user-select: text; user-select: text; }
+.reset { margin-top: 14px; }
+.touchpad { position: fixed; inset: 0; z-index: 13; touch-action: none; --l: max(18px, env(safe-area-inset-left)); --r: max(18px, env(safe-area-inset-right)); --b: max(18px, env(safe-area-inset-bottom)); --t: max(12px, env(safe-area-inset-top)); }
+.stick { position: absolute; width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); background: rgba(6,16,20,.25); opacity: 0; pointer-events: none; }
+.stick.on { opacity: 1; }
+.stick.run { border-color: #ffd54a; }
+.knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(95,242,214,.6); }
+.t-btn { display: grid; place-items: center; min-width: 60px; min-height: 48px; padding: 6px 14px; border-radius: 24px; background: rgba(6,16,20,.62); border: 1.5px solid rgba(95,242,214,.55); color: #fff; font: 600 14px/1.15 'Segoe UI', system-ui, sans-serif; text-align: center; }
+.t-btn.on { background: #5ff2d6; color: #04201b; }
+.t-actions { position: absolute; right: calc(var(--r) + 84px); bottom: var(--b); display: flex; flex-direction: column-reverse; flex-wrap: wrap-reverse; align-items: flex-end; align-content: flex-start; gap: 8px; max-height: calc(100% - 90px); pointer-events: none; }
+.t-actions .t-btn { max-width: 190px; pointer-events: auto; }
+.t-fixed { position: absolute; right: var(--r); bottom: var(--b); display: flex; flex-direction: column-reverse; gap: 10px; }
+.t-fixed .t-btn { width: 72px; height: 64px; padding: 0; border-radius: 32px; border-color: rgba(255,255,255,.4); }
+.t-top { position: absolute; right: var(--r); top: var(--t); display: flex; gap: 8px; }
+.t-top .t-btn { min-height: 44px; border-color: rgba(255,255,255,.35); }
+.touchpad.in-mode .t-fixed, .touchpad.in-mode [data-id=wave] { display: none; }
+.turn { display: none; }
+@media (orientation: portrait) { .turn { position: absolute; left: 16px; right: 16px; top: 22%; display: block; padding: 10px; text-align: center; font: 600 16px 'Segoe UI', sans-serif; background: rgba(6,16,20,.75); border-radius: 6px; pointer-events: none; } }
+body.touch .tag, body.touch .fps, body.touch .aim-help, body.touch .scope-exit { display: none; }
+body.touch .tracker { left: max(18px, env(safe-area-inset-left)); top: 12px; bottom: auto; }
+body.touch .held { right: auto; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+body.touch .hint { white-space: normal; width: max-content; max-width: 46vw; text-align: center; }
+body.touch .namer { place-items: start center; padding-top: 14px; }
+body.touch .sticker { max-width: calc(100vw - 32px); }
+.sticker input { width: 100%; padding: 8px; font: 700 26px 'Segoe UI', sans-serif; text-align: center; border: 2px solid #1d232b; border-radius: 4px; background: #fff; color: #1d232b; }
+body.touch .st-name { min-height: 0; padding: 14px 14px 10px; }
+.sticker button { padding: 11px 24px; border: 0; border-radius: 4px; background: #1d232b; color: #fff; font: 600 16px 'Segoe UI', sans-serif; }
+@media (max-width: 720px), (max-height: 520px) {
+  .overlay { overflow: auto; padding: 12px; }
+  .panel { padding: 16px 20px; max-width: 100%; }
+  .panel h1 { font-size: 32px; letter-spacing: 5px; }
+  .panel h2 { margin: 4px 0 12px; letter-spacing: 2px; font-size: 12px; }
+  .panel .go { margin: 2px 0 14px; padding: 11px 20px; letter-spacing: 1px; }
+  .account { margin-bottom: 12px; }
+  .d-name { font-size: 34px; }
+  .bubble { max-width: 210px; font-size: 13px; }
+  .aim-result { font-size: 32px; }
+}
+.account form button { margin-right: 8px; }

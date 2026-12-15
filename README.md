@@ -14,7 +14,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1
 Then open http://localhost:5173/ in Chrome or Edge and click to enter the lab. No install is needed.
 Three.js and the physics library load from the jsdelivr CDN, so you need an internet connection.
 
-## Controls
+## Play on a phone
+
+1. Close the normal LabZero window if it is open, then double-click **`start-phone.bat`** on the computer.
+2. If Windows asks about the firewall, allow it. Choose only networks you trust.
+3. Connect the phone to the same Wi-Fi and open the address shown in the window (like `http://192.168.x.x:5173/`).
+4. Hold the phone sideways. On iPhone, Share > Add to Home Screen gives you full screen.
+
+The left thumb moves (push far to sprint), dragging on the right looks around, and buttons appear for whatever you look at.
+You can drag while holding a button, for example to aim while charging a throw.
+Phones get lighter graphics: no shadows, and a less sharp picture if it runs slowly. Change this under `touch` in the config.
+
+## Accounts
+
+Sign in or create an account on the start screen. An account saves discoveries: scanned ingredients, hidden effects, mutations and the virus log.
+The same account works on the computer and the phone, and progress from both is combined.
+Without an account, progress stays in that browser. A new account takes over what you found as a guest.
+
+- Accounts live in `server-data/accounts.json` on your computer. Git ignores that folder. Back it up if you care about it.
+- Passwords are stored as salted PBKDF2 hashes, never as text. There is no password reset or account deletion screen yet.
+- Over Wi-Fi, the phone connection is plain HTTP, so passwords are **not encrypted on the way**. Use a trusted network and a password you don't use anywhere else.
+- It is made for your home network. Don't open it to the internet like this.
+
+## Controls (computer)
 
 | Key | Action |
 |---|---|
@@ -34,7 +56,8 @@ Three.js and the physics library load from the jsdelivr CDN, so you need an inte
 ## Tech
 
 - **Three.js r170** for rendering and **cannon-es 0.20** for physics, as plain ES modules with no build step.
-- `serve.ps1` is a tiny static server written in PowerShell, because Node.js isn't installed.
+- `serve.ps1` compiles and runs `server/LabServer.cs`, a small server for the game files and accounts. It uses only what Windows includes, because Node.js isn't installed.
+  Only `index.html` and `src/` are ever sent to players.
   Phase 5 (multiplayer) **will need Node.js** for the authoritative game server.
 
 ## Project structure
@@ -45,7 +68,10 @@ src/
   data/lab.layout.js      map: rooms, walls, furniture placement, props, shelf fills
   data/props.data.js      grabbable prop definitions (mass, surface, breakable, liquid…)
   core/physics.js         cannon-es world: fixed step, interpolation, collision groups
-  core/input.js           keyboard/mouse + pointer lock, action-based bindings
+  core/input.js           keyboard/mouse/touch state + pointer lock, action-based bindings
+  core/account.js         signing in and saving progress (guests: in the browser)
+  ui/accountPanel.js      account box on the start screen
+  ui/touch.js             joystick, look and action buttons (built from the [E] hints)
   world/builder.js        static mesh + collider placement in local frames, walls with openings
   world/furniture.js      furniture registry (one function per piece, data-driven)
   world/glassWall.js      containment glass wall
@@ -99,6 +125,8 @@ To add a mutation, add its recipe to `mutations.data.js`, write a class that ext
 To add an ingredient, add it to `ingredients.data.js` and give it a symptom with the same id in `infections.js`.
 
 `window.labzero.tick(dt, render)` steps the game manually. It's used for automated testing in the browser console.
+
+To add an action with its own key, put it in the hint as `[X] Label` and add the key to `ACTIONS` in `ui/touch.js`, so phones get a button.
 
 ## Phase status
 

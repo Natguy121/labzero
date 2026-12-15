@@ -37,6 +37,8 @@ export class Screens {
   promptName(initial, done) {
     let text = initial, fresh = true;
     const show = () => { this.nameEl.querySelector('.st-name').innerHTML = ''; const s = document.createElement('span'); s.textContent = text; s.className = fresh ? 'sel' : ''; this.nameEl.querySelector('.st-name').append(s); };
+    if (this.input.touch) return this._promptTouch(initial, done);
+    this.nameEl.querySelector('.st-foot').textContent = 'Type a name, then press Enter';
     const finish = () => { this.naming = null; this.input.textHandler = null; this.nameEl.classList.add('off'); done(text.trim() || initial); };
     this.naming = { finish };
     this.nameEl.classList.remove('off');
@@ -50,5 +52,21 @@ export class Screens {
       }
       show();
     };
+  }
+
+  /** Same label with a real text field, so phones open their keyboard when it's tapped. */
+  _promptTouch(initial, done) {
+    const box = this.nameEl.querySelector('.st-name'), foot = this.nameEl.querySelector('.st-foot');
+    const field = document.createElement('input'), ok = document.createElement('button');
+    field.maxLength = 20; field.value = initial; field.autocomplete = 'off'; field.enterKeyHint = 'done'; field.setAttribute('aria-label', 'Virus name');
+    ok.type = 'button'; ok.textContent = 'Print label';
+    const finish = () => { if (!this.naming) return; this.naming = null; field.blur(); this.nameEl.classList.add('off'); done(field.value.trim() || initial); };
+    field.addEventListener('focus', () => field.select());
+    field.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(); });
+    ok.addEventListener('click', finish);
+    box.replaceChildren(field);
+    foot.replaceChildren(ok);
+    this.naming = { finish };
+    this.nameEl.classList.remove('off');
   }
 }

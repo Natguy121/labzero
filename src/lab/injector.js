@@ -154,6 +154,7 @@ export class AimMode {
   constructor(g, station, injector) {
     Object.assign(this, { g, station, injector, arm: station.arm });
     this.virus = injector.virus;
+    this.touchHint = '[LMB] Fire   [RMB toggle] Steady   [E] Leave';
     this.yaw = 0; this.pitch = -0.28; // yaw 0 = straight into the chamber
     this.t = 0;
     this.steady = 0;

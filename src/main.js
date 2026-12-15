@@ -29,11 +29,22 @@ import { setupInjector } from './lab/injector.js';
 import { Flashlight } from './lab/flashlight.js';
 import { Tracker } from './ui/tracker.js';
 import { MUTATIONS } from './data/mutations.data.js';
+import { TouchControls } from './ui/touch.js';
+import { Account } from './core/account.js';
+import { AccountPanel } from './ui/accountPanel.js';
 import { LAB_LAYOUT } from './data/lab.layout.js';
 
 function boot() {
   const cfg = CONFIG;
   const canvas = document.getElementById('game');
+
+  // phones and tablets: lighter graphics, easier aiming
+  const phone = matchMedia('(pointer: coarse)').matches;
+  if (phone) {
+    cfg.render.maxPixelRatio = cfg.touch.maxPixelRatio;
+    cfg.render.shadows = cfg.touch.shadows;
+    cfg.grab.aimAssist = cfg.touch.aimAssist;
+  }
 
   // ---------- renderer / scene / camera
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -57,6 +68,8 @@ function boot() {
   // ---------- systems
   const physics = new PhysicsWorld(cfg.physics);
   const input = new Input(canvas);
+  const setTouch = (on) => { input.touch = on; document.body.classList.toggle('touch', on); };
+  setTouch(phone);
   const hud = new Hud();
   const sfx = new Sfx(cfg);
   const mats = createMaterials(cfg);
@@ -85,6 +98,10 @@ function boot() {
   game.shake = (pos, k) => game.player.shake(k * cfg.accessibility.shake * Math.max(0.15, 1 - camera.position.distanceTo(pos) / 13));
   game.stock = new Stock(game, homes);
   eq.computer.attach(game);
+  game.account = new Account(game.research, cfg.account.saveDelay);
+  game.accountPanel = new AccountPanel(hud.overlay.querySelector('.account'), game.account);
+  game.account.start();
+  game.touch = new TouchControls(game);
 
   game.music = new Music(sfx, { x: 7.8, y: 3.2, z: -5 });
   game.speech = new Speech(camera);
@@ -114,7 +131,18 @@ function boot() {
   props.onBreak = (prop) => { if (game.grab.held === prop) game.grab.release(false); };
 
   // ---------- pointer lock / pause
-  hud.overlay.addEventListener('click', () => { sfx.unlock(); input.requestLock(); });
+  // whichever you start with, finger or mouse, decides the controls
+  // (phones always get touch controls: they can't capture a mouse)
+  let finger = phone;
+  hud.overlay.addEventListener('pointerdown', (e) => { finger = phone || e.pointerType !== 'mouse'; });
+  hud.overlay.addEventListener('click', (e) => {
+    if (e.target.closest('.account')) return;
+    if (e.target.closest('.reset')) { resetLab(); return; }
+    if (game.accountPanel.isOpen && !e.target.closest('.go')) return; // a stray click shouldn't lose what you typed
+    setTouch(finger);
+    try { sfx.unlock(); } catch (err) { console.warn('No sound:', err); } // sound trouble must never keep you out
+    input.requestLock();
+  });
   input.onLockChange = (locked) => {
     hud.showOverlay(!locked);
     if (!locked) { game.screens.naming?.finish(); game.mode?.exit(); }
@@ -130,10 +158,34 @@ function boot() {
   // expose for debugging in the console
   window.labzero = game;
 
+  function resetLab() {
+    game.grab.release(false);
+    game.mode?.exit();
+    props.resetAll();
+    eq.machine.reset(game); eq.computer.reset(); eq.power.reset(game);
+    for (const s of game.subjects.subjects) s.cureAll();
+    game.screenFx.clear(); game.playerEffects.clear();
+    effects.clearAll();
+    hud.toast('Props reset.');
+  }
+
+  // phones that can't keep up get a slightly less sharp picture
+  let slowT = 0, slowN = 0;
+  function adaptQuality(dt) {
+    if (!phone || !input.locked || document.hidden) { slowT = slowN = 0; return; }
+    slowT += dt; slowN++;
+    if (slowT < 2) return;
+    const fps = slowN / slowT, now = renderer.getPixelRatio();
+    slowT = slowN = 0;
+    if (fps < cfg.touch.targetFps && now > cfg.touch.minPixelRatio) renderer.setPixelRatio(Math.max(cfg.touch.minPixelRatio, now * 0.85));
+  }
+
   // ---------- loop
   const clock = new THREE.Clock();
   function frame() {
-    tick(Math.min(clock.getDelta(), 0.1));
+    const dt = clock.getDelta();
+    adaptQuality(dt);
+    tick(Math.min(dt, 0.1));
     requestAnimationFrame(frame);
   }
 
@@ -142,16 +194,7 @@ function boot() {
   function tick(dt, render = true) {
     if (input.hit('help')) hud.toggleHelp();
     if (input.hit('debug')) hud.toggleDebug();
-    if (input.pressed.has('KeyP')) {
-      game.grab.release(false);
-      game.mode?.exit();
-      props.resetAll();
-      eq.machine.reset(game); eq.computer.reset(); eq.power.reset(game);
-      for (const s of game.subjects.subjects) s.cureAll();
-      game.screenFx.clear(); game.playerEffects.clear();
-      effects.clearAll();
-      hud.toast('Props reset.');
-    }
+    if (input.pressed.has('KeyP')) resetLab();
 
     if (input.locked && input.hit('wave')) {
       hud.toast('You wave at the subjects.');
@@ -166,6 +209,7 @@ function boot() {
     if (game.mode) { hud.setHint(''); hud.setCrosshair('idle'); game.mode.update(dt); }
     else if (game.screens.naming) { hud.setHint(''); hud.setCrosshair('idle'); }
     else game.grab.update(dt);
+    game.touch.update(input.touch && input.locked && !game.screens.naming, game.mode ? game.mode.touchHint ?? '' : null);
     if (game.player.puddle?.kind === 'glitch') game.playerEffects.infect('glitchGoo', 1.2);
     game.playerEffects.update(dt);
     for (const k in eq) eq[k].update?.(dt, game);
