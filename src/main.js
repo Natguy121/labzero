@@ -24,6 +24,7 @@ import { Screens } from './ui/screens.js';
 import { ScreenFx } from './ui/screenFx.js';
 import { PlayerEffects } from './player/playerEffects.js';
 import { Research } from './lab/research.js';
+import { Shift } from './lab/shift.js';
 import { Stock } from './lab/stock.js';
 import { setupInjector } from './lab/injector.js';
 import { Flashlight } from './lab/flashlight.js';
@@ -98,6 +99,7 @@ function boot() {
   game.shake = (pos, k) => game.player.shake(k * cfg.accessibility.shake * Math.max(0.15, 1 - camera.position.distanceTo(pos) / 13));
   game.stock = new Stock(game, homes);
   eq.computer.attach(game);
+  game.shift = new Shift(game);
   game.account = new Account(game.research, cfg.account.saveDelay);
   game.accountPanel = new AccountPanel(hud.overlay.querySelector('.account'), game.account);
   game.account.start();
@@ -219,6 +221,7 @@ function boot() {
     game.subjects.update(dt);
     game.flashlight.update(game.grab.held, input.locked && input.hit('light') && !game.screens.naming);
     game.tracker.update(dt, game.subjects.subjects);
+    game.shift.update(dt);
     game.music.update();
 
     lighting.update(dt);

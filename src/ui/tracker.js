@@ -13,8 +13,11 @@ export class Tracker {
     this.t = 0;
   }
 
-  discovery(def) {
-    this.banner.innerHTML = `<div class="d-top">NEW MUTATION · ${def.code}</div><div class="d-name">${def.name}</div><div class="d-sub">${def.discovered}</div>`;
+  discovery(def) { this.announce(`NEW MUTATION · ${def.code}`, def.name, def.discovered); }
+
+  /** Big message in the middle of the screen. */
+  announce(top, name, sub) {
+    this.banner.innerHTML = `<div class="d-top">${top}</div><div class="d-name">${name}</div><div class="d-sub">${sub}</div>`;
     this.banner.classList.remove('off');
     this.t = 6.5;
   }

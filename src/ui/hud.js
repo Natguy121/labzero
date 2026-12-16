@@ -51,12 +51,12 @@ export class Hud {
     this.overlay.innerHTML = `
       <div class="panel">
         <h1>LABZERO</h1>
-        <h2>NOVA HELIX LABS · NIGHT 01 · ORIENTATION</h2>
+        <h2>NOVA HELIX LABS · <span class="night"></span></h2>
         <div class="go"><span class="for-mouse">CLICK</span><span class="for-touch">TAP</span> TO ENTER THE LAB</div>
         <div class="account"></div>
         <div class="for-mouse">${rows(CONTROLS_TABLE)}</div>
         <div class="for-touch">${rows(TOUCH_TABLE)}<button type="button" class="reset">Reset the lab</button></div>
-        <div class="small">Phase 4 build — real mutations. Start with a pure Twin Cell virus. Steps are on the big screen behind you.<span class="for-mouse"><br>Esc to pause.</span></div>
+        <div class="small">Phase 4 build — real mutations. Start with a pure Twin Cell virus. Tasks and steps are on the big screen behind you.<span class="for-mouse"><br>Esc to pause.</span></div>
       </div>`;
 
     this._hint = ''; this._held = ''; this._cross = '';

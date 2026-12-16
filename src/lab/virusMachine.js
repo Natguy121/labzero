@@ -314,6 +314,7 @@ export class VirusMachine {
     const vial = g.props.spawn('vial', this.output.pos, { virus: v, color: v.color, labelText: v.name, sub: 'UNNAMED SAMPLE' }, false);
     this.output.put(vial);
     g.research.brewed(v);
+    g.events.emit('virusMade', { virus: v });
     this.message = `NEW VIRUS: ${v.name}`;
     g.hud.toast('Virus ready. Take the vial from the output tray.');
     if (this.creature) { this.creature.userData.dispose(); this.creature.removeFromParent(); this.creature = null; }

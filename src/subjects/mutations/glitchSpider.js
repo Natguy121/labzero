@@ -520,6 +520,7 @@ export class GlitchSpider extends Mutation {
     if (lit) {
       if (s.frozen <= 0 && this.lit <= 0) { w.sfx.glitch(this.P, 1); w.speech.say(s, glitchText(this.data.lit), 2.4); s.setEmotion('scared', 3); }
       this.lit = 6; s.frozen = 0.12;
+      if (this.grown) g.events.emit('spiderFrozen', { subject: s });
     } else this.lit = max(0, this.lit - dt);
 
     // nearby players see their own screen tear

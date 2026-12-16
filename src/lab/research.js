@@ -2,6 +2,7 @@
 // every virus made and what it did. The Mutation Book (Phase 7) will be built on this.
 import { INGREDIENTS, SETTINGS } from '../data/ingredients.data.js';
 import { MUTATIONS } from '../data/mutations.data.js';
+import { nightData } from '../data/nights.data.js';
 
 const KEEP = 40; // viruses and explosions remembered in a save
 const list = (x) => (Array.isArray(x) ? x : []);
@@ -24,6 +25,7 @@ export class Research {
     this.viruses = []; // { virus, results: [] }
     this.explosions = [];
     this.mutations = new Map(); // id -> { subject, virus } first time it was seen
+    this.shift = { night: 1, done: {} }; // tonight's tasks: id -> times done (lab/shift.js)
     this.onDiscovery = null;
     this.listeners = [];
   }
@@ -41,6 +43,9 @@ export class Research {
     if (isNew) this.onDiscovery?.(id);
   }
 
+  taskDone(id, count) { this.shift.done[id] = count; this._changed(); }
+  nextNight() { this.shift = { night: this.shift.night + 1, done: {} }; this._changed(); }
+
   // ---------- saving (accounts and guests)
   toJSON() {
     return {
@@ -50,13 +55,14 @@ export class Research {
       mutations: [...this.mutations].map(([id, m]) => ({ id, subject: m.subject, virus: m.virus.name })),
       viruses: this.viruses.slice(-KEEP).map(({ virus, results }) => ({ virus: readVirus(virus), results: results.slice(-8) })).filter((v) => v.virus),
       explosions: this.explosions.slice(-KEEP),
+      shift: { night: this.shift.night, done: { ...this.shift.done } },
     };
   }
 
   /** Replace everything with a save (null = start from nothing). */
   load(save) {
     this.primary.clear(); this.secondary.clear(); this.mutations.clear();
-    this.viruses = []; this.explosions = [];
+    this.viruses = []; this.explosions = []; this.shift = { night: 1, done: {} };
     this.merge(save);
   }
 
@@ -77,6 +83,14 @@ export class Research {
       if (mine) { if (results.length > mine.results.length) mine.results = results; } else older.push({ virus: { ...virus, id: `saved-${keyOf(virus)}`, power: {}, side: [] }, results });
     }
     this.viruses = [...older, ...this.viruses];
+    const night = s.shift?.night;
+    if (Number.isInteger(night) && night >= this.shift.night && night < 1e4) { // the furthest night wins
+      if (night > this.shift.night) this.shift = { night, done: {} };
+      for (const t of nightData(night).tasks) {
+        const n = s.shift.done?.[t.id];
+        if (Number.isInteger(n) && n > (this.shift.done[t.id] ?? 0)) this.shift.done[t.id] = n;
+      }
+    }
     const booms = list(s.explosions);
     if (booms.length > this.explosions.length) this.explosions = booms.slice(-KEEP);
     this._changed();

@@ -96,6 +96,7 @@ export class DoubleHead extends Mutation {
     if (this.fed.a > 0 && this.fed.b > 0) {
       this.truce = c.truceTime; this.fight = 0; this.fed.a = this.fed.b = 0;
       this.s.feel({ trust: 8, stress: -15, stability: 10 });
+      this.g.events.emit('headTruce', { subject: this.s });
       this.g.hud.toast('Both heads have eaten. Truce!');
       this.w.after(1.6, () => this.s.run('truce'));
     } else this.w.after(2.4, () => { if (!this.scripted) this.say(who, this.data.oneFed[who]); });

@@ -160,3 +160,16 @@ body.touch .st-name { min-height: 0; padding: 14px 14px 10px; }
   .aim-result { font-size: 32px; }
 }
 .account form button { margin-right: 8px; }
+
+/* ---------- tonight's tasks */
+.tasks { position: absolute; left: 20px; top: 16px; padding: 10px 16px 10px 14px; background: rgba(6,16,20,.7); border-radius: 4px; font: 14px/1.7 'Segoe UI', sans-serif; }
+.tasks b { color: #ffd54a; }
+.tasks i { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; border: 1.5px solid rgba(95,242,214,.7); border-radius: 3px; font: 800 13px/1 'Segoe UI', sans-serif; }
+.tasks .done { color: #8fe8b5; }
+.tasks .done i { background: #3ddc84; border-color: #3ddc84; color: #04201b; }
+.tasks .fresh i { animation: tick .5s ease-out; }
+@keyframes tick { from { transform: scale(2.6); } to { transform: none; } }
+.debug { left: 320px; }
+body.aiming .tasks { visibility: hidden; }
+body.touch .tasks { left: max(18px, env(safe-area-inset-left)); top: 12px; padding: 6px 12px; font-size: 13px; line-height: 1.5; }
+body.touch .tracker { top: 126px; }

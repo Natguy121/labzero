@@ -107,6 +107,7 @@ export class SubjectSystem {
     const found = this.game.research.injected(virus, s.name);
     this.sfx.splash(s.headWorld());
     s.infect(virus);
+    this.game.events.emit('injected', { subject: s, virus });
     this.game.hud.toast(`${s.name} received ${virus.name}.`);
     for (const f of found) this.after(virus.onset + 2, () => this.game.hud.toast(`Discovered: ${f}`, 5000));
     this.react(s, 'injected');

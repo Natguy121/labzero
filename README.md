@@ -97,6 +97,8 @@ src/
   subjects/rigHead.js     a complete expressive head (Double Head uses two)
   subjects/mutations/     base.js (life cycle), doubleHead.js, glitchSpider.js
   data/mutations.data.js  mutation recipes, counters and dialogue
+  data/nights.data.js     tasks for each night
+  lab/shift.js            ticks tasks off and starts the next night
   lab/power.js, flashlight.js  breaker panel, flashlight
   ui/tracker.js           mutation progress on the HUD
   data/ingredients.data.js  ingredients, clashes, machine settings, side effects
@@ -128,7 +130,11 @@ To add an ingredient, add it to `ingredients.data.js` and give it a symptom with
 
 To add an action with its own key, put it in the hint as `[X] Label` and add the key to `ACTIONS` in `ui/touch.js`, so phones get a button.
 
+To add or change a night, edit `data/nights.data.js`. Each task waits for an event and is ticked when it happens.
+
 ## Phase status
+
+**Nights (early version of Phase 7):** each night has four tasks, shown in the corner and on the big screen. Finished tasks get a check; when all are done the next night starts. Nights 1 to 3 have their own tasks, and later nights repeat those of 2 and 3. The night is saved with your progress. Not yet: client orders, money, upgrades, time limits and rising difficulty.
 
 **Phase 4 is done:** the first two real mutations, each with five animated stages (warning, buildup, emergence, final form, personality change).
 

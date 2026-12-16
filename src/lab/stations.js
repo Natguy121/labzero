@@ -204,6 +204,7 @@ class AnalysisComputer {
     if (s.t > g.cfg.research.scanTime) {
       s.done = true;
       const id = s.prop.def.ingredient;
+      g.events.emit('scanned', { id });
       if (id && g.research.scanned(id)) g.hud.toast(`New data: ${INGREDIENTS[id].name} - ${INGREDIENTS[id].primary.toLowerCase()}.`);
       g.sfx.ding(this.dock.pos);
       this.draw();

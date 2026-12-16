@@ -34,7 +34,7 @@ export class Whiteboard {
   writeIntro() {
     const g = this.g;
     g.fillStyle = '#1b2230'; g.font = 'italic 34px "Comic Sans MS", cursive';
-    g.fillText('NIGHT 1 — TO DO:', 40, 70);
+    g.fillText('TO DO:', 40, 70);
     g.font = 'italic 26px "Comic Sans MS", cursive';
     g.fillText('[ ] learn where everything is', 50, 120);
     g.fillText('[ ] do NOT break the glass', 50, 160);

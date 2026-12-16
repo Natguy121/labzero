@@ -18,17 +18,18 @@ export class OrderScreen {
     this.timer = 0;
     this.blink = false;
     this.glitch = 0; // seconds of corruption left (glitch viruses)
-    this.lines = [
-      'TRAINING: MAKE A MUTATION',
+    this.steps = [ // always useful, so they stay under the tasks
       '1 Load 1-3 ingredients in the machine',
       '2 Set the controls, press MIX',
       '3 Load the vial into the injector',
       '4 Connect it to the robot arm',
       '5 Pick a volunteer. Aim well.',
-      'Hint: try pure Twin Cell first.',
     ];
+    this.night = { night: '01', title: '', hint: '', rows: [], complete: false };
     this.draw();
   }
+
+  setNight(night) { this.night = night; this.draw(); }
 
   update(dt) {
     if (this.glitch > 0) { this.glitch -= dt; this.timer += dt * 5; }
@@ -47,7 +48,7 @@ export class OrderScreen {
     g.fillStyle = '#0f2b33'; g.fillRect(0, 0, W, 64);
     g.fillStyle = '#5ff2d6'; g.font = 'bold 30px monospace';
     g.fillText('NOVA HELIX LABS  //  DIRECTOR', 24, 43);
-    g.textAlign = 'right'; g.fillText('NIGHT 01', W - 24, 43); g.textAlign = 'left';
+    g.textAlign = 'right'; g.fillText(`NIGHT ${this.night.night}`, W - 24, 43); g.textAlign = 'left';
     // director silhouette box
     const bx = 24, by = 88, bw = 300, bh = 330;
     g.fillStyle = '#10222a'; g.fillRect(bx, by, bw, bh);
@@ -62,14 +63,22 @@ export class OrderScreen {
     g.fillStyle = '#ff4d4d'; g.font = 'bold 20px monospace';
     g.fillText(this.blink ? '● REC' : '', bx + 10, by + 28);
     // text
-    g.fillStyle = '#c9fff4'; g.font = '26px monospace';
     const bad = (l) => (this.glitch > 0 ? l.replace(/[a-zA-Z]/g, (c) => (Math.random() < 0.35 ? '#%&01X?'[Math.floor(Math.random() * 7)] : c)) : l);
-    this.lines.forEach((l, i) => g.fillText(bad(l), 360 + (this.glitch > 0 ? (Math.random() - 0.5) * 60 : 0), 120 + i * 44));
-    if (this.blink) g.fillRect(360, 120 + this.lines.length * 44 - 24, 16, 28);
+    const line = (t, x, y, color, font) => { g.fillStyle = color; g.font = font; g.fillText(bad(t), x + (this.glitch > 0 ? (Math.random() - 0.5) * 60 : 0), y); };
+    const n = this.night;
+    line(n.complete ? `NIGHT ${+n.night} COMPLETE` : 'TONIGHT', 360, 116, '#ffd54a', 'bold 28px monospace');
+    n.rows.forEach((r, i) => {
+      const y = 158 + i * 42;
+      g.strokeStyle = r.done ? '#3ddc84' : '#5ff2d6'; g.lineWidth = 3; g.strokeRect(361, y - 21, 24, 24);
+      if (r.done) { g.lineWidth = 6; g.beginPath(); g.moveTo(364, y - 10); g.lineTo(372, y); g.lineTo(390, y - 26); g.stroke(); }
+      line(r.text, 402, y, r.done ? '#3ddc84' : '#c9fff4', '26px monospace');
+    });
+    this.steps.forEach((t, i) => line(t, 360, 340 + i * 25, '#8fc7bd', '19px monospace'));
+    line(n.hint, 360, 468, '#ffd54a', '19px monospace');
     // footer
     g.fillStyle = '#0f2b33'; g.fillRect(0, H - 56, W, 56);
     g.fillStyle = '#5ff2d6'; g.font = '22px monospace';
-    g.fillText('CURRENT ORDER: TRAINING   (client orders arrive in Phase 7)', 24, H - 20);
+    g.fillText(`CURRENT ORDER: ${this.night.title}   (client orders arrive in Phase 7)`, 24, H - 20);
     this.texture.needsUpdate = true;
   }
 }

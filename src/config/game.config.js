@@ -166,6 +166,7 @@ export const CONFIG = {
   },
 
   research: { scanTime: 2.6 },
+  shift: { endDelay: 2.5 }, // seconds between the last tick and the next night
   stock: { restockTime: 22 }, // seconds before a used ingredient jar is replaced
   playerEffects: { duration: 12 },
 
